@@ -182,8 +182,8 @@ function firul(caiete = [], me = '', acum = Date.now(), max = 2600) {
 // „IA ASCULTĂ ASTA” (23.12): când cere el să asculte un sunet din jur; „ascultă-mă” sau „ascultă, voiam să zic” nu intră
 const CERE_SUNET = /ascult[ăa](?!-)[^.!?]{0,14}(sunet|zgomot|(?<![\p{L}])(asta|ăsta|aici)(?![\p{L}]))|(auzi|recuno[șs]ti|[șs]tii|cuno[șs]ti|ce (e|este|fel de))[^.!?]{0,14}(sunetul|zgomotul|sunet e|zgomot e)|ce (sunet|zgomot) (e|este|se aude)|ce se aude(?![\p{L}])|a ce sun[ăa](?![\p{L}])/iu;
 // lista pentru ea: fără voci (vorba lui se aude mereu) și fără nume prea largi, doar ce trece de 8%
-const VOCI = /^(speech|male speech|female speech|child speech|conversation|narration|inside,|outside,|silence|animal$|domestic animals|sound effect|breathing|sigh|noise$|static$)/i;
-const sunetele = (l = []) => (l || []).filter((x) => x?.nume && x.cat >= 8 && !VOCI.test(x.nume)).slice(0, 3).map((x) => `${x.nume} (${x.cat}%)`).join(', ');
+const NU_SUNET = /^(speech|male speech|female speech|child speech|conversation|narration|inside,|outside,|silence|animal$|domestic animals|sound effect|breathing|sigh|noise$|static$)/i;
+const sunetele = (l = []) => (l || []).filter((x) => x?.nume && x.cat >= 8 && !NU_SUNET.test(x.nume)).slice(0, 3).map((x) => `${x.nume} (${x.cat}%)`).join(', ');
 
 // Mișcarea barelor de pe margini (Margini.js), aici fără React Native, ca să fie probată și desenată la fel în previzualizare.
 // Tăria vocii vine în trepte (de 5 ori pe secundă). Un arc amortizat o face curgere: viteza se schimbă și ea lin, deci nu se văd treptele.
