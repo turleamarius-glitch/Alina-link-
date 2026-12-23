@@ -202,7 +202,10 @@ function memorie(){const n=d.mem.slice(-80).map(m=>'- '+cuNumaratoare(m.text)),u
   return `Background a good friend simply knows. Never open the call with it and never ask about it out of the blue; use it only when it fits.\n${u.length?`Your last talks (last one ended ${Math.round((Date.now()-(d.ultim||Date.now()))/60000)} minutes ago):\n${u.join('\n')}\n`:''}${n.join('\n')}`.slice(0,4900)}
 // numele, aflat din vorbă: „mă cheamă Vlad”, „sunt Ana” sau doar „Vlad”, după ce a întrebat ea; se ține minte doar aici
 const NU_NUME=/^(bine|aici|acasă|eu|tot|la|cu|de|în|pe|obosit|obosită|ok|gata|sigur|bucuros|bucuroasă|singur|singură|prieten|prietena|prietenul|colegul|colega|fratele|sora|bună|buna|salut|hei|alina|marius|da|nu|un|o|foarte|cam|încântat|încântată|tocmai|chiar|puțin|din)$/i;
-function aflaNumele(t){for(let i=0;i<Math.min(t.length,14);i++){if(t[i].cine!=='el')continue;const x=t[i].text.replace(/\s+/g,' ').trim(),dupa=t.slice(0,i).reverse().find(y=>y.cine==='ea')?.text||'';
+function aflaNumele(t){
+  // când vorbesc unul peste altul, „mă cheamă” și „Vlad” ajung în replici diferite: le lipim peste vorbele ei scurte
+  t=t.slice(0,24).reduce((o,x)=>{const a=o[o.length-1],b=o[o.length-2];if(x.cine==='el'&&a?.cine==='ea'&&b?.cine==='el'&&a.text.trim().length<16)b.text+=x.text;else if(a&&a.cine===x.cine)a.text+=x.text;else o.push({...x});return o},[]);
+  for(let i=0;i<Math.min(t.length,14);i++){if(t[i].cine!=='el')continue;const x=t[i].text.replace(/\s+/g,' ').trim(),dupa=t.slice(0,i).reverse().find(y=>y.cine==='ea')?.text||'';
   const m=x.match(/(?:mă cheamă|mă numesc|numele meu (?:e|este)|(?:eu )?sunt|eu's|îmi zice|îmi spune)\s+([A-ZĂÂÎȘȚ][\p{L}-]{1,19})/iu)||(/cunoștință|cheamă|nume|cine e/i.test(dupa)&&x.match(/^(?:(?:bună|salut|hei|cu)[,!.]? )?([A-ZĂÂÎȘȚ][\p{L}-]{1,19})[.!]?$/iu));
   if(m&&!NU_NUME.test(m[1])&&t.slice(i+1).some(y=>y.cine==='ea'&&y.text.toLowerCase().includes(m[1].toLowerCase())))return m[1][0].toUpperCase()+m[1].slice(1)}return''}
 // rezumatul: dacă n-a apucat data trecută, se face acum
@@ -222,7 +225,11 @@ const spune=e=>e?.name==='NotAllowedError'?'Am nevoie de microfon. Dă-mi voie d
 async function deschide(){if(pc||seLeaga)return;if(!navigator.mediaDevices?.getUserMedia||!self.RTCPeerConnection){stare('Deschide linkul în Chrome sau în Safari.','er');return}
   seLeaga=true;stare('Mă conectez...');$('mi').classList.add('on');$('mi').setAttribute('aria-label','Închide');
   try{ax??=new(self.AudioContext||self.webkitAudioContext)();ax.resume();const a=$('su');
-    mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});rezuma();
+    mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    // SUNĂ TELEFONUL (cerut 23.12, 09:31): apelul ia microfonul; ea tace imediat, iar după 2 s se închide, ca să nu vorbească peste apel și să nu ardă minute
+    const tm=mic.getAudioTracks()[0];let tl=null;if(tm){const luatMic=()=>{if(mic?.getAudioTracks()[0]!==tm)return;$('su').muted=true;clearTimeout(tl);tl=setTimeout(()=>{if(mic?.getAudioTracks()[0]===tm)inchide('Te-a sunat cineva? Apasă și continuăm.')},2000)};
+      tm.addEventListener('mute',luatMic);tm.addEventListener('ended',luatMic);tm.addEventListener('unmute',()=>{clearTimeout(tl);$('su').muted=false})}
+    $('su').muted=false;rezuma();
     const p=pc=new RTCPeerConnection();mic.getTracks().forEach(t=>p.addTrack(t,mic));const an=s=>{const x=ax.createAnalyser();x.fftSize=1024;ax.createMediaStreamSource(s).connect(x);return x};anEl=an(mic);
     p.ontrack=e=>{const s=e.streams[0]||new MediaStream([e.track]);a.srcObject=s;a.play().catch(()=>{stare('Atinge ecranul ca să mă auzi.','on');addEventListener('pointerdown',()=>{a.play();stare('Online','on')},{once:true})});try{anEa=an(s)}catch{}};
     const c=dc=p.createDataChannel('oai-events');turns=[];de=Date.now();anunt=false;clearTimeout(parereCeas);parereCeas=null;parereDe=parereN=0;parereCerut=Date.now()-d.parereLa<5*86400e3;
@@ -249,11 +256,13 @@ $('me').onclick=()=>{$('mt').textContent=`Azi mai avem ${min(ramas-(legat?(Date.
 $('in').onclick=()=>$('men').hidden=true;let sigur=0;
 $('st2').onclick=e=>{if(!sigur){sigur=1;e.target.textContent='Sigur? Apasă încă o dată';setTimeout(()=>{sigur=0;e.target.textContent='Șterge tot ce știe despre mine'},4000);return}sigur=0;turns=[];if(pc)inchide();d={me:'',ok:true,mem:[],disc:[],caiet:null,aparat:d.aparat,parereLa:d.parereLa,spuse:[]};tine();e.target.textContent='Am șters tot';$('ms').textContent='Încă nu știu nimic despre tine.';$('mp').hidden=true};
 $('da').onclick=()=>{d.me=$('nu').value.trim().slice(0,30);d.ok=true;tine();$('intro').hidden=true;deschide()};
-let ascuns=null;document.addEventListener('visibilitychange',()=>{clearTimeout(ascuns);if(document.hidden)ascuns=setTimeout(()=>pc&&inchide(),60000)});
+let ascuns=null,zero=null;document.addEventListener('visibilitychange',()=>{clearTimeout(ascuns);clearInterval(zero);if(!document.hidden)return;ascuns=setTimeout(()=>pc&&inchide(),60000);
+  // pe Android, în timpul unui apel, pagina primește liniște deplină (zero curat): după ~4 s se închide
+  let z=0;zero=setInterval(()=>{if(!pc||!anEl||ax?.state!=='running'){z=0;return}z=rms(anEl)===0?z+1:0;if(z>=4){clearInterval(zero);inchide('Te-a sunat cineva? Apasă și continuăm.')}},1000)});
 addEventListener('pagehide',()=>{if(pc){d.ultim=Date.now();tine();navigator.sendBeacon(URL_,JSON.stringify({actiune:'gata',cod:COD,aparat:d.aparat}))}});
 addEventListener('resize',aseaza);aseaza();requestAnimationFrame(cadru);
 if(!COD){stare('Linkul nu e întreg. Cere-l din nou.','er');$('mi').disabled=true}
 else cere('stare').then(async x=>{ramas=x.ramas;if(!d.ok){$('nu').value=d.me||x.nume||'';$('nu').hidden=$('nl').hidden=!!x.comun;$('intro').hidden=false;return}if(ramas<20)return stare(spune({message:'timp'}));
   const g=await navigator.permissions?.query({name:'microphone'}).catch(()=>null);if(g?.state==='granted')deschide();else stare('Apasă microfonul și vorbim.')}).catch(e=>stare(spune(e),'er'));
-self.PROBA_={get turns(){return turns},get legat(){return legat},get ramas(){return ramas},get d(){return d}};
+self.PROBA_={get mic(){return mic},get turns(){return turns},get legat(){return legat},get ramas(){return ramas},get d(){return d}};
 </script></body></html>
