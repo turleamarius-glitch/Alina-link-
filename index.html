@@ -126,10 +126,12 @@ function ordineNote(mem) {
 // ultima: când s-a terminat convorbirea trecută.
 const ORA = 3600e3;
 const ziuaDe = (t) => new Date(t - 4 * ORA).toDateString();
+// „Iară, măi, cu «da, zi»?” (23.12, 10:12): la revenire, niciodată un salut din ultimele 5; „Da, zi” și „Ia zi” scoase de acolo
+let spuse = [];
 function salutul(me, ultima = 0, acum = Date.now(), zar = Math.random) {
-  const m = (me || '').trim(), alege = (l) => l[Math.floor(zar() * l.length)], trecut = acum - ultima, h = new Date(acum).getHours();
+  const m = (me || '').trim(), alege = (l) => { const n = l.filter((x) => !spuse.includes(x)), x = (n.length ? n : l)[Math.floor(zar() * (n.length || l.length))]; spuse = [...spuse, x].slice(-5); return x; }, trecut = acum - ultima, h = new Date(acum).getHours();
   const cu = m && zar() < 0.7 ? `, ${m}` : '';
-  if (ultima && trecut < ORA) return { text: alege(['Da, zi!', 'Ia zi!', 'Te-ascult!', 'Spune, măi!', ...(m ? [`Da, ${m}?`, `Zi, ${m}!`] : [])]), iar: true };
+  if (ultima && trecut < ORA) return { text: alege(['Te-ascult!', 'Spune, măi!', 'Aici sunt!', 'Așa, spune!', 'Te aud!', 'Hai, povestește!', 'Gata, sunt aici!', ...(m ? [`Da, ${m}?`] : [])]), iar: true };
   if (ultima && trecut < 4 * ORA) return { text: alege([`Hei${cu}!`, 'Hei, iar tu!', `Ei${cu}, ia zi!`]), iar: false };
   if (ultima && ziuaDe(ultima) === ziuaDe(acum)) return { text: alege([`Hei${cu}, ce-ai mai făcut?`, `Ei${cu}, cum merge ziua?`, `Hei${cu}, ia zi, ce mai faci?`]), iar: false };
   if (ultima && trecut > 72 * ORA) return { text: alege([`Hei${cu}, ce mai faci, măi?`, `Ei${cu}, ce bine că suni!`]), iar: false };
