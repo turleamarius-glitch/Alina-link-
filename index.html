@@ -51,7 +51,16 @@ label{font-size:14px}#fi{display:none}[hidden]{display:none!important}input{disp
 <script>/* „SE LUCREAZĂ” (cerut 23.12, 11:02). Scris separat și simplu: apare și când scriptul mare nu pornește deloc. */
 (function(){var $=function(i){return document.getElementById(i)},n=0,c=0;try{n=+sessionStorage.getItem('alina-reluat')||0}catch(e){}
 self.PAUZA_=function(verifica){var z=$('pz');if(!z.hidden)return;z.querySelector('img').src=document.querySelector('#intro img').src;$('intro').hidden=true;z.hidden=false;clearInterval(c);c=setInterval(verifica,20000);$('pb').onclick=verifica};
-function iar(){try{sessionStorage.setItem('alina-reluat',n+1)}catch(e){}location.reload()}
+// VERSIUNEA (cerut 23.12, 12:40): pagina se înnoiește singură. Când intră omul, când se întoarce la ea, la 5 minute și după o convorbire întreabă
+// ce versiune e pe site (versiune.txt, fără memoria browserului); dacă e alta, o deschide pe loc. Niciodată cât vorbește sau scrie. Codul din link și ce știe despre om rămân.
+var V='e71d9fc0f473';
+function du(v){location.replace(location.pathname+'?v='+(v||Date.now().toString(36))+location.hash)}
+self.INNOIESTE_=function(){if(location.protocol==='file:'||(self.OCUPAT_&&OCUPAT_()))return;fetch('versiune.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=v.trim();if(!/^[a-z0-9]{6,20}$/.test(v)||v===V||(self.OCUPAT_&&OCUPAT_()))return;
+  // încercată deja acum un minut (site-ul încă trimite varianta veche): nu ne învârtim în cerc
+  try{var u=(sessionStorage.getItem('alina-versiune')||'').split(' ');if(u[0]===v&&Date.now()-u[1]<60000)return;sessionStorage.setItem('alina-versiune',v+' '+Date.now())}catch(e){return}
+  du(v)}).catch(function(){})};
+INNOIESTE_();document.addEventListener('visibilitychange',function(){if(!document.hidden)INNOIESTE_()});addEventListener('pageshow',function(e){if(e.persisted)INNOIESTE_()});setInterval(function(){if(!document.hidden)INNOIESTE_()},300000);
+function iar(){try{sessionStorage.setItem('alina-reluat',n+1)}catch(e){}du()}
 function lipsa(){if(self.PROBA_)return;if(n>5)$('pt').textContent='Încă nu am reușit să pornesc aici. Încearcă linkul în Chrome sau în Safari ori revino puțin mai târziu.';PAUZA_(iar)}
 addEventListener('error',function(e){if(e.message)setTimeout(lipsa,300)});addEventListener('load',function(){setTimeout(lipsa,3000)});
 self.PORNIT_=function(){try{sessionStorage.removeItem('alina-reluat')}catch(e){}}})()</script>
@@ -453,5 +462,5 @@ addEventListener('resize',aseaza);aseaza();requestAnimationFrame(cadru);
 if(!COD){stare('Linkul s-a deschis fără cod. Apasă-l din nou, întreg.','er');$('mi').disabled=true}
 else cere('stare').then(async x=>{ramas=x.ramas;if(!d.ok){$('nu').value=d.me||x.nume||'';$('nu').hidden=$('nl').hidden=!!x.comun;$('intro').hidden=false;return}if(ramas<20)return stare(spune({message:'timp'}));
   const g=await navigator.permissions?.query({name:'microphone'}).catch(()=>null);if(g?.state==='granted')deschide();else stare('Apasă microfonul și vorbim.')}).catch(e=>{stare(spune(e),'er');if(e.message==='pauza')pauza()});
-self.PROBA_={curge,get mic(){return mic},get turns(){return turns},get legat(){return legat},get ramas(){return ramas},get d(){return d}};PORNIT_();
+self.OCUPAT_=()=>!!pc||seLeaga||!$('sc').hidden||!!$('nu').value&&!$('intro').hidden||Date.now()-alegeLa<90000;self.PROBA_={curge,get mic(){return mic},get turns(){return turns},get legat(){return legat},get ramas(){return ramas},get d(){return d}};PORNIT_();
 </script></body></html>
