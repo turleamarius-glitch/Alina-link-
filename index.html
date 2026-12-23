@@ -305,10 +305,13 @@ function cadru(n){requestAnimationFrame(cadru);const dt=Math.min(100,n-cadruLa);
 // TEXTUL CARE CURGE, același în aplicație și pe pagina prietenilor (23.12, 12:27): fiecare literă apare topit, ca la dictare; rândul se umple
 // până la capăt, abia apoi urcă tot, lin. Replicile curg una după alta pe același rând; culoarea arată cine vorbește.
 function pornesteCurge(cutie){const T=document.createElement('div');cutie.append(T);
-  const RAND=23,LITERA=48;let coada=[],rest={},ceas={},urm=0,merge=0,sus=0,la=0,ultim=null,viu=false;
-  const pune=(cine,x,lipit)=>{coada.push({cine,x,lipit});if(!merge)pas()};
-  const spune=(cine,t)=>{t=String(t).replace(/\[[^\]]*\]?/g,' ').replace(/\s+/g,' ');clearTimeout(ceas[cine]);
-    let b=(rest[cine]||'')+t,i;while((i=b.indexOf(' ',1))>0){const c=b.slice(0,i);if(c.trim())pune(cine,c.trim(),c[0]!==' '&&!!spune['a'+cine]);spune['a'+cine]=true;b=b.slice(i)}
+  const RAND=23,LITERA=48,par={};let coada=[],rest={},ceas={},urm=0,merge=0,sus=0,la=0,ultim=null,viu=false;
+  const pune=(cine,x,lipit)=>{if(!/[\p{L}\d]/u.test(x)&&(coada.length?coada[coada.length-1].cine:ultim?.cine)!==cine)return; // un semn singur, rămas fără cuvântul lui
+    if(/^[.,!?…;:]/.test(x))lipit=true;coada.push({cine,x,lipit});if(!merge)pas()};
+  // CURAT (23.12, 12:39: „semne aiurea, paranteze”): semnele de regie, ca [laugh], vin uneori tăiate în două bucăți, deci ținem minte dacă suntem în paranteză
+  const curat=(cine,t)=>{let o='';for(const l of String(t)){if(/[\[({<]/.test(l)){par[cine]=1;o+=' '}else if(/[\])}>]/.test(l)){par[cine]=0;o+=' '}else if(par[cine]){if(++par[cine]>40)par[cine]=0}else if(!/[*_#~|\\^=\u0000-\u0008]/.test(l))o+=l}return o.replace(/\s+/g,' ')};
+  const spune=(cine,t)=>{clearTimeout(ceas[cine]);
+    let b=((rest[cine]||'')+curat(cine,t)).replace(/\s+/g,' ').replace(/ +(?=[.,!?…;:])/g,'').replace(/([!?…;:]|[.,](?!\d))(?=\p{L})/gu,'$1 '),i;while((i=b.indexOf(' ',1))>0){const c=b.slice(0,i);if(c.trim())pune(cine,c.trim(),c[0]!==' '&&!!spune['a'+cine]);spune['a'+cine]=true;b=b.slice(i)}
     rest[cine]=b;if(b.trim())ceas[cine]=setTimeout(()=>{const c=rest[cine];rest[cine]='';if(c.trim())pune(cine,c.trim(),c[0]!==' '&&!!spune['a'+cine]);spune['a'+cine]=true},260)};
   function pas(){const c=coada.shift();if(!c){merge=0;return}
     const n=Date.now();if(!viu){viu=true;cutie.classList.add('on')}
