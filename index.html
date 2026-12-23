@@ -234,13 +234,33 @@ av.addEventListener('load',aseaza);
 // ---- firele de pe margini: aceleași formule ca în aplicație (src/unduire.js)
 const parti=[['mr','ea'],['ml','el']].map(([i,c])=>{const g=$(i),im=POZE[c].map((u,q)=>{const m=new Image;m.src=u;m.alt='';if(q<5)m.style.left=-AFARA+'px';else m.className='c';g.append(m);return m}),gol=()=>({x:0,viteza:0});return{g,im,p:VOCI.map(gol),a:gol(),v:{},o:[0,0,0,0]}});
 const itp=(T,z)=>{z*=144;const q=Math.min(143,z|0);return T[q]+(T[q+1]-T[q])*(z-q)};
-let pas=-1,nEa=0,nEl=0,anEa,anEl;const B=new Float32Array(1024),rms=a=>{if(!a)return 0;a.getFloatTimeDomainData(B);let s=0;for(const x of B)s+=x*x;return Math.sqrt(s/B.length)};
-function cadru(n){requestAnimationFrame(cadru);const Z=n/PAS;if((Z|0)!==pas){pas=Z|0;nEa=legat?rms(anEa)*1.8:0;nEl=legat?rms(anEl)*2.5:0;const vb=nEa>.012;
+let pas=-1,nEa=0,nEl=0,anEa,anEl,cadruLa=0;const B=new Float32Array(1024),rms=a=>{if(!a)return 0;a.getFloatTimeDomainData(B);let s=0;for(const x of B)s+=x*x;return Math.sqrt(s/B.length)};
+function cadru(n){requestAnimationFrame(cadru);const dt=Math.min(100,n-cadruLa);cadruLa=n;const F=self.PROBA_?.fals,on=legat||F;const Z=n/PAS;if((Z|0)!==pas){pas=Z|0;nEa=F?F(n)[0]:legat?rms(anEa)*1.8:0;nEl=F?F(n)[1]:legat?rms(anEl)*2.5:0;const vb=nEa>.012;
   try{W().voce(Math.min(1,nEa*2.5),nEa*2.5>.03)}catch{}if(vb||nEl>.03)vorbaLa=Date.now();
-  parti.forEach((x,k)=>{const v=!legat?0:k?(vb?0:raport(x.v,nEl,.014,.05)):raport(x.v,nEa,.012,.02);x.o=[...x.p.map(z=>z.x),x.a.x];x.p.forEach((z,k)=>arc(z,v,...VOCI[k]));arc(x.a,!legat?0:v?1:STINS,7,3.6)})}
-  const q=Z-pas,dr=n/BUCLA%1;for(const x of parti){const f=[...x.p.map(z=>z.x),x.a.x].map((z,k)=>x.o[k]+(z-x.o[k])*q);x.g.style.opacity=f[3].toFixed(3);if(f[3]<.004)continue;
+  parti.forEach((x,k)=>{const v=x.n=!on?0:k?(vb?0:raport(x.v,nEl,.014,.05)):raport(x.v,nEa,.012,.02);x.o=[...x.p.map(z=>z.x),x.a.x];x.p.forEach((z,k)=>arc(z,v,...VOCI[k]));arc(x.a,!on?0:v?1:STINS,7,3.6)})}
+  const q=Z-pas,dr=n/BUCLA%1;for(const x of parti){const f=[...x.p.map(z=>z.x),x.a.x].map((z,k)=>x.o[k]+(z-x.o[k])*q);x.g.style.opacity=f[3].toFixed(3);if(f[3]<.004)continue;if(x.u?.viu()){x.u.cadru(n/1000,(x.n||0)*.6,dt);continue}
    for(let c=0;c<5;c++)x.im[c].style.transform=`translateY(${itp(URCUS[c],dr).toFixed(2)}px) scaleX(${((LATIRE[0]+(LATIRE[1]-LATIRE[0])*f[DUPA[c]])*itp(MERS[c],dr)).toFixed(4)})`;
    x.im[5].style.transform=`scaleX(${((LATIRE_CULOARE[0]+(LATIRE_CULOARE[1]-LATIRE_CULOARE[0])*f[1])*itp(MERS_CULOARE,dr)).toFixed(4)})`}}
+// UNDA DIN MIJLOC (cerut 23.12, 11:15, aprobat 11:27): fiecare fir reacționează întâi la mijloc și cel mai mult acolo, apoi mișcarea merge spre capete, ca la dictare.
+// Aceleași imagini, îndoite de placa grafică (WebGL), deci ușor pentru telefon. Fără WebGL rămân firele de dinainte.
+function unda(g,im){const H=()=>g.clientHeight,k=document.createElement('canvas'),x=k.getContext('webgl',{premultipliedAlpha:true,antialias:false});if(!x)return null;
+  const sh=(t,c)=>{const o=x.createShader(t);x.shaderSource(o,c);x.compileShader(o);if(!x.getShaderParameter(o,x.COMPILE_STATUS))throw Error(x.getShaderInfoLog(o));return o},p=x.createProgram();
+  x.attachShader(p,sh(x.VERTEX_SHADER,'attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;v.y=1.-v.y;gl_Position=vec4(a,0.,1.);}'));
+  x.attachShader(p,sh(x.FRAGMENT_SHADER,`precision mediump float;varying vec2 v;uniform sampler2D f0,f1,f2,f3,f4,c,h;uniform float t,inalt;
+float niv(float d){return texture2D(h,vec2((d*30.+.5)/32.,.5)).r;}
+vec4 fir(sampler2D i,float q,float u,float env){float l=niv(u*.42+q*.045),y=v.y*inalt,w=.3+.05*sin(t*1.7+q*1.9+y*.012)+.03*sin(t*2.6-q+y*.021)+(.6+.2*q)*l*env*(1.+.28*sin(y*.04+q*2.1-t*5.));float z=(v.x*110.+14.)/(100.*w);return z>1.?vec4(0.):texture2D(i,vec2(z,v.y));}
+void main(){float a=(v.y-.5)*2.,u=sqrt(a*a+.03)-.173,env=pow(max(cos(min(1.,abs(a))*1.5708),.0001),1.15);
+vec4 o=vec4(0.),b;float z=v.x/(.4+.3*niv(u*.42)*env);o=z>1.?vec4(0.):texture2D(c,vec2(z,v.y));
+b=fir(f0,0.,u,env);o=b+o*(1.-b.a);b=fir(f1,1.,u,env);o=b+o*(1.-b.a);b=fir(f2,2.,u,env);o=b+o*(1.-b.a);b=fir(f3,3.,u,env);o=b+o*(1.-b.a);b=fir(f4,4.,u,env);o=b+o*(1.-b.a);gl_FragColor=o;}`));
+  x.linkProgram(p);if(!x.getProgramParameter(p,x.LINK_STATUS))return null;x.useProgram(p);x.bindBuffer(x.ARRAY_BUFFER,x.createBuffer());x.bufferData(x.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),x.STATIC_DRAW);x.enableVertexAttribArray(0);x.bindAttribLocation(p,0,'a');const la=x.getAttribLocation(p,'a');x.enableVertexAttribArray(la);x.vertexAttribPointer(la,2,x.FLOAT,false,0,0);
+  const U=n=>x.getUniformLocation(p,n),tex=(n,u)=>{x.activeTexture(x.TEXTURE0+u);x.bindTexture(x.TEXTURE_2D,x.createTexture());for(const [a,b] of [[x.TEXTURE_WRAP_S,x.CLAMP_TO_EDGE],[x.TEXTURE_WRAP_T,x.CLAMP_TO_EDGE],[x.TEXTURE_MIN_FILTER,x.LINEAR],[x.TEXTURE_MAG_FILTER,x.LINEAR]])x.texParameteri(x.TEXTURE_2D,a,b);x.uniform1i(U(n),u)};
+  x.pixelStorei(x.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);['f0','f1','f2','f3','f4','c'].forEach((n,u)=>{tex(n,u);x.texImage2D(x.TEXTURE_2D,0,x.RGBA,x.RGBA,x.UNSIGNED_BYTE,im[u])});x.pixelStorei(x.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);tex('h',6);
+  const ut=U('t'),ui=U('inalt'),B=new Uint8Array(32);k.style.cssText='position:absolute;left:0;top:0;width:110px;height:100%';im.forEach(m=>m.style.display='none');g.append(k);
+  const n=new Float32Array(32);let el=0,rest=0;k.addEventListener('webglcontextlost',()=>{k.remove();im.forEach(m=>m.style.display='')});
+  return{viu:()=>k.isConnected,cadru(T,tinta,dt){el+=(tinta-el)*(1-Math.exp(-dt/(tinta>el?22:95)));rest+=dt;while(rest>=33.34){rest-=33.34;n.copyWithin(1,0,31)}n[0]=el;for(let i=0;i<32;i++)B[i]=Math.min(255,n[i]*255);
+    const s=Math.min(2,devicePixelRatio||1),w=Math.round(110*s),z=Math.round(H()*s);if(k.width!==w||k.height!==z){k.width=w;k.height=z;x.viewport(0,0,w,z)}
+    x.activeTexture(x.TEXTURE6);x.texImage2D(x.TEXTURE_2D,0,x.LUMINANCE,32,1,0,x.LUMINANCE,x.UNSIGNED_BYTE,B);x.uniform1f(ut,T%628.318);x.uniform1f(ui,H());x.drawArrays(x.TRIANGLE_STRIP,0,4)}}}
+Promise.all(parti.flatMap(x=>x.im.map(m=>m.decode()))).then(()=>{for(const x of parti)try{x.u=unda(x.g,x.im)}catch(e){console.warn('unda',e)}}).catch(()=>{});
 // ---- convorbirea
 let pc=null,dc=null,mic=null,ax=null,legat=false,ramas=0,luat=0,luat0=0,turns=[],de=0,ceas=null,anunt=false,vorbaLa=0,treaz=null,seLeaga=false,alLui=false;
 const ora=t=>new Date(t).toLocaleString('ro-RO',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
