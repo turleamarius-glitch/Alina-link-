@@ -40,7 +40,15 @@ label{font-size:14px}#fi{display:none}[hidden]{display:none!important}input{disp
 <div class="foaie" id="sc" hidden><header><div class="cap" style="flex:none"></div><div>Alina<small id="sd">în scris</small></div><button id="sv">Vorbește</button></header><div id="ls"></div>
 <div id="at" hidden><span></span><button aria-label="Scoate">✕</button></div><div id="co"><button class="bi" id="ca" aria-label="Atașează un document sau o poză"><i class="su"></i><i class="jo"></i><span>&#xeb02;</span></button><textarea id="tx" rows="1" maxlength="4000" placeholder="Scrie-i Alinei" aria-label="Mesaj"></textarea><button class="bi" id="tr" aria-label="Trimite" disabled><i class="su"></i><i class="jo"></i><span>↑</span></button></div></div>
 <div class="foaie" id="ac" hidden><h2>Documente și poze</h2><p>Ce atașezi e citit de Claude (Anthropic), iar când vorbim textul ajunge și la OpenAI, care îmi dă vocea. Pe serverul lui Marius nu se păstrează și el nu le vede: textul rămâne în telefonul tău și îl poți șterge oricând din meniu.</p><p>Dacă e despre altcineva, arată-l doar cu acordul lui. Te ajut să înțelegi actele medicale, dar nu înlocuiesc medicul.</p><button class="b" id="ad">Sunt de acord, aleg fișierul</button><button class="b g" id="an">Nu acum</button></div>
-<input id="fi" type="file" accept="image/*,application/pdf,.docx,.txt,.md,.csv"><audio id="su" autoplay playsinline></audio></div>
+<input id="fi" type="file" accept="image/*,application/pdf,.docx,.txt,.md,.csv"><audio id="su" autoplay playsinline></audio>
+<div class="foaie" id="pz" role="status" hidden><img class="p" src="" alt=""><h2>Revin imediat</h2><p id="pt">Marius îmi aranjează ceva chiar acum. Lasă pagina deschisă: verific singură și ne vedem într-un minut.</p><p class="mic">Ce știu despre tine a rămas în telefonul tău, nu se pierde nimic.</p><button class="b" id="pb">Încearcă acum</button></div></div>
+<script>/* „SE LUCREAZĂ” (cerut 23.12, 11:02). Scris separat și simplu: apare și când scriptul mare nu pornește deloc. */
+(function(){var $=function(i){return document.getElementById(i)},n=0,c=0;try{n=+sessionStorage.getItem('alina-reluat')||0}catch(e){}
+self.PAUZA_=function(verifica){var z=$('pz');if(!z.hidden)return;z.querySelector('img').src=document.querySelector('#intro img').src;$('intro').hidden=true;z.hidden=false;clearInterval(c);c=setInterval(verifica,20000);$('pb').onclick=verifica};
+function iar(){try{sessionStorage.setItem('alina-reluat',n+1)}catch(e){}location.reload()}
+function lipsa(){if(self.PROBA_)return;if(n>5)$('pt').textContent='Încă nu am reușit să pornesc aici. Încearcă linkul în Chrome sau în Safari ori revino puțin mai târziu.';PAUZA_(iar)}
+addEventListener('error',function(e){if(e.message)setTimeout(lipsa,300)});addEventListener('load',function(){setTimeout(lipsa,3000)});
+self.PORNIT_=function(){try{sessionStorage.removeItem('alina-reluat')}catch(e){}}})()</script>
 <script type="module">
 // Ajutoare mici, fără legătură cu ecranul (probate în tests/text.test.mjs).
 function tineMinte(mem, note = [], uita = []) {
@@ -262,7 +270,8 @@ const min=s=>s>=90?`${Math.round(s/60)} minute`:s>0?'un minut':'0 minute';
 function inchide(text='În pauză',fel=''){clearInterval(ceas);const era=!!pc;try{dc?.readyState==='open'&&dc.send(JSON.stringify({type:'session.close'}))}catch{}
   mic?.getTracks().forEach(t=>t.stop());const p=pc;pc=dc=mic=null;legat=false;anEa=anEl=null;if(era)trimiteParerea();clearTimeout(spusT);setTimeout(()=>p?.close(),300);treaz?.release?.().catch(()=>{});treaz=null;$('mi').classList.remove('on');$('mi').setAttribute('aria-label','Vorbește');stare(text,fel);
   if(era){d.ultim=Date.now();tine();cere('gata').then(x=>ramas=x.ramas).catch(()=>{});rezuma()}}
-const spune=e=>e?.name==='NotAllowedError'?'Am nevoie de microfon. Dă-mi voie din setările paginii.':e?.name==='NotFoundError'?'Nu găsesc microfonul telefonului.':e?.message==='plin'?'Azi au vorbit mulți cu mine și s-au dus minutele. Mâine sunt iar aici.':e?.message==='timp'?'Pe azi s-a terminat timpul. Vorbim mâine!':e?.stare===403?'Linkul nu mai e bun. Cere-i lui Marius altul.':'N-a mers legătura. Mai apasă o dată.';
+const pauza=()=>PAUZA_(()=>cere('stare').then(()=>location.reload()).catch(e=>{if(e.message!=='pauza')location.reload()}));
+const spune=e=>e?.message==='pauza'?'Revin imediat.':e?.name==='NotAllowedError'?'Am nevoie de microfon. Dă-mi voie din setările paginii.':e?.name==='NotFoundError'?'Nu găsesc microfonul telefonului.':e?.message==='plin'?'Azi au vorbit mulți cu mine și s-au dus minutele. Mâine sunt iar aici.':e?.message==='timp'?'Pe azi s-a terminat timpul. Vorbim mâine!':e?.stare===403?'Linkul nu mai e bun. Cere-i lui Marius altul.':'N-a mers legătura. Mai apasă o dată.';
 const SUNET={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
 function pazesteMic(){const tm=mic.getAudioTracks()[0];let tl=null;if(!tm)return;const luatMic=()=>{if(mic?.getAudioTracks()[0]!==tm)return;$('su').muted=true;clearTimeout(tl);tl=setTimeout(()=>{if(mic?.getAudioTracks()[0]===tm)inchide('Te-a sunat cineva? Apasă și continuăm.')},2000)};
   tm.addEventListener('mute',luatMic);tm.addEventListener('ended',luatMic);tm.addEventListener('unmute',()=>{clearTimeout(tl);$('su').muted=false})}
@@ -337,7 +346,7 @@ async function deschide(){if(pc||seLeaga)return;if(!navigator.mediaDevices?.getU
         trimite('session.thinking.append','If this call is relaxed, at the next natural gap I ask once, like a friend, one plain question: how it feels to talk with me and what I should do differently (like „Auzi, cum ți se pare să vorbești cu mine? Ce-ai schimba? Zi-mi pe bune.”). Not if this person is upset, in a hurry or saying goodbye. I take the answer as it is, say it back in one short sentence and ask if I may tell Marius exactly that, without a name. Only a clear yes counts; then I thank in two words and we go back to what we were talking about.')}
       if(r<70&&!anunt){anunt=true;trimite('session.commentary.append','Only one minute is left for today in this trial. When he pauses, tell him so lightly in one sentence and say goodbye warmly; you two can talk again tomorrow.')}
       if(r<=0)inchide('Pe azi s-a terminat timpul. Vorbim mâine!');else if(Date.now()-vorbaLa>150000)inchide('Am închis, că era liniște. Apasă și revin.')},5000)
-  }catch(e){console.warn(e);inchide(spune(e),'er')}finally{seLeaga=false}}
+  }catch(e){console.warn(e);inchide(spune(e),'er');if(e?.message==='pauza')pauza()}finally{seLeaga=false}}
 $('mi').onclick=()=>pc?inchide():deschide();
 $('me').onclick=()=>{$('mt').textContent=`Azi mai avem ${min(ramas-(legat?(Date.now()-luat)/1000:0))} de vorbă.`;$('ms').textContent=d.mem.length||d.disc.length?`Țin minte ${d.mem.length} lucruri despre tine și ${d.disc.length} discuții. Sunt doar în telefonul ăsta.`:'Încă nu știu nimic despre tine.';$('mp').hidden=!d.spuse.length;$('mp').textContent=`I-am spus lui Marius, fără numele tău: ${d.spuse.join(' ')}`;$('sa').hidden=!d.acte.length;$('sa').textContent=d.acte.length===1?'Șterge documentul':`Șterge cele ${d.acte.length} documente`;$('men').hidden=false};
 $('sa').onclick=()=>{d.acte=[];atasat=null;tine();$('sa').hidden=true};
@@ -351,6 +360,6 @@ addEventListener('pagehide',()=>{if(pc){d.ultim=Date.now();tine();navigator.send
 addEventListener('resize',aseaza);aseaza();requestAnimationFrame(cadru);
 if(!COD){stare('Linkul nu e întreg. Cere-l din nou.','er');$('mi').disabled=true}
 else cere('stare').then(async x=>{ramas=x.ramas;if(!d.ok){$('nu').value=d.me||x.nume||'';$('nu').hidden=$('nl').hidden=!!x.comun;$('intro').hidden=false;return}if(ramas<20)return stare(spune({message:'timp'}));
-  const g=await navigator.permissions?.query({name:'microphone'}).catch(()=>null);if(g?.state==='granted')deschide();else stare('Apasă microfonul și vorbim.')}).catch(e=>stare(spune(e),'er'));
-self.PROBA_={get mic(){return mic},get turns(){return turns},get legat(){return legat},get ramas(){return ramas},get d(){return d}};
+  const g=await navigator.permissions?.query({name:'microphone'}).catch(()=>null);if(g?.state==='granted')deschide();else stare('Apasă microfonul și vorbim.')}).catch(e=>{stare(spune(e),'er');if(e.message==='pauza')pauza()});
+self.PROBA_={get mic(){return mic},get turns(){return turns},get legat(){return legat},get ramas(){return ramas},get d(){return d}};PORNIT_();
 </script></body></html>
