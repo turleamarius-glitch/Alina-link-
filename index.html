@@ -55,7 +55,7 @@ label{font-size:14px}#fi{display:none}[hidden]{display:none!important}input{disp
 self.PAUZA_=function(verifica){var z=$('pz');if(!z.hidden)return;z.querySelector('img').src=document.querySelector('#intro img').src;$('intro').hidden=true;z.hidden=false;clearInterval(c);c=setInterval(verifica,20000);$('pb').onclick=verifica};
 // VERSIUNEA (cerut 23.12, 12:40): pagina se înnoiește singură. Când intră omul, când se întoarce la ea, la 5 minute și după o convorbire întreabă
 // ce versiune e pe site (versiune.txt, fără memoria browserului); dacă e alta, o deschide pe loc. Niciodată cât vorbește sau scrie. Codul din link și ce știe despre om rămân.
-var V='d6f6b82db781';
+var V='70c152e026d0';
 function du(v){location.replace(location.pathname+'?v='+(v||Date.now().toString(36))+location.hash)}
 self.INNOIESTE_=function(){if(location.protocol==='file:'||(self.OCUPAT_&&OCUPAT_()))return;fetch('versiune.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=v.trim();if(!/^[a-z0-9]{6,20}$/.test(v)||v===V||(self.OCUPAT_&&OCUPAT_()))return;
   // încercată deja acum un minut (site-ul încă trimite varianta veche): nu ne învârtim în cerc
@@ -195,10 +195,10 @@ function salutul(me, ultima = 0, acum = Date.now(), zar = Math.random) {
   // 23.12, 11:36 („dacă mă întorc foarte repede, nu mai zice nimic”): sub un minut, o vorbă scurtă, că știe că abia a plecat; peste un minut salută din nou
   if (ultima && trecut < 60000) return { text: alege(['Ai și venit?', 'Repede te-ai întors!', 'Gata, ai revenit?', 'Ce-ai uitat?', 'Deja ți-a fost dor?', 'Aici sunt, n-am plecat!']), iar: true };
   // 23.12, 13:37: „nu salut, ca și cum nu ne-am mai văzut, dar vorbești tu prima”. Sub 10 minute, același fir; de la 10 minute la 4 ore începe ea, firesc, fără „hei” sau „bună”
-  if (ultima && trecut < 10 * 60000) return { text: alege(['Te-ascult!', 'Spune, măi!', 'Aici sunt!', 'Te aud!', 'Gata, sunt aici!', 'Ai revenit!']), iar: true };
+  if (ultima && trecut < 10 * 60000) return { text: alege(['Te-ascult!', 'Spune!', 'Aici sunt!', 'Te aud!', 'Gata, sunt aici!', 'Ai revenit!']), iar: true };
   if (ultima && trecut < 4 * ORA) return { text: alege(['Ia zi, ce mai e nou?', 'Ei, ce-ai mai făcut?', `Cum mai merge${cu}?`, `Ei${cu}, povestește!`, 'Spune, cum mai e?', `Ce mai zici${cu}?`]), iar: true };
   if (ultima && ziuaDe(ultima) === ziuaDe(acum)) return { text: alege([`Hei${cu}, ce-ai mai făcut?`, `Ei${cu}, cum merge ziua?`, `Hei${cu}, ia zi, ce mai faci?`]), iar: false };
-  if (ultima && trecut > 72 * ORA) return { text: alege([`Hei${cu}, ce mai faci, măi?`, `Ei${cu}, ce bine că suni!`]), iar: false };
+  if (ultima && trecut > 72 * ORA) return { text: alege([`Hei${cu}, ce mai faci?`, `Ei${cu}, ce bine că suni!`]), iar: false };
   return { text: `${alege(h < 4 ? ['Hei', 'Salut'] : h < 11 ? ['Neața', 'Hei, neața', 'Bună dimineața'] : h < 18 ? ['Hei', 'Salut', 'Ia zi'] : ['Hei', 'Bună seara', 'Salut'])}${cu}!`, iar: false };
 }
 // Când aduce EA vorba de ce ați vorbit înainte (cerut 23.12, 05:43: „mai devreme spuneai că vrei să pleci…”, firesc). O singură dată,
