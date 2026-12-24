@@ -55,7 +55,7 @@ label{font-size:14px}#fi{display:none}[hidden]{display:none!important}input{disp
 self.PAUZA_=function(verifica){var z=$('pz');if(!z.hidden)return;z.querySelector('img').src=document.querySelector('#intro img').src;$('intro').hidden=true;z.hidden=false;clearInterval(c);c=setInterval(verifica,20000);$('pb').onclick=verifica};
 // VERSIUNEA (cerut 23.12, 12:40): pagina se înnoiește singură. Când intră omul, când se întoarce la ea, la 5 minute și după o convorbire întreabă
 // ce versiune e pe site (versiune.txt, fără memoria browserului); dacă e alta, o deschide pe loc. Niciodată cât vorbește sau scrie. Codul din link și ce știe despre om rămân.
-var V='4ede6099e039';
+var V='0ef9e9e9c21e';
 function du(v){location.replace(location.pathname+'?v='+(v||Date.now().toString(36))+location.hash)}
 self.INNOIESTE_=function(){if(location.protocol==='file:'||(self.OCUPAT_&&OCUPAT_()))return;fetch('versiune.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=v.trim();if(!/^[a-z0-9]{6,20}$/.test(v)||v===V||(self.OCUPAT_&&OCUPAT_()))return;
   // încercată deja acum un minut (site-ul încă trimite varianta veche): nu ne învârtim în cerc
@@ -475,7 +475,7 @@ async function trimiteParerea(){clearTimeout(parereCeas);parereCeas=null;if(!par
   try{const j=await cere('parere',{turns:turns.slice(-80),me:d.me,trimise:d.spuse});if(j.pareri?.length){d.spuse=[...d.spuse,...j.pareri].slice(-20);parereDe=0;tine()}}catch{}finally{parereMerge=false}}
 const min=s=>s>=90?`${Math.round(s/60)} minute`:s>0?'un minut':'0 minute';
 function inchide(text='În pauză',fel=''){clearInterval(ceas);const era=!!pc;try{dc?.readyState==='open'&&dc.send(JSON.stringify({type:'session.close'}))}catch{}
-  mic?.getTracks().forEach(t=>t.stop());const p=pc;pc=dc=mic=null;legat=false;anEa=anEl=null;if(era)trimiteParerea();clearTimeout(spusT);setTimeout(()=>p?.close(),300);treaz?.release?.().catch(()=>{});treaz=null;$('mi').classList.remove('on');$('mi').setAttribute('aria-label','Vorbește');stare(text,fel);
+  mic?.getTracks().forEach(t=>t.stop());const p=pc;pc=dc=mic=null;legat=false;anEa=anEl=null;if(era)trimiteParerea();clearTimeout(spusT);setTimeout(()=>p?.close(),300);$('mi').classList.remove('on');$('mi').setAttribute('aria-label','Vorbește');stare(text,fel);
   if(era){d.ultim=Date.now();tine();cere('gata').then(x=>ramas=x.ramas).catch(()=>{});rezuma()}}
 const pauza=()=>PAUZA_(()=>cere('stare').then(()=>location.reload()).catch(e=>{if(e.message!=='pauza')location.reload()}));
 const spune=e=>e?.message==='pauza'?'Revin imediat.':e?.name==='NotAllowedError'?'Am nevoie de microfon. Dă-mi voie din setările paginii.':e?.name==='NotFoundError'?'Nu găsesc microfonul telefonului.':e?.message==='plin'?'Azi au vorbit mulți cu mine și s-au dus minutele. Mâine sunt iar aici.':e?.message==='timp'?'Pe azi s-a terminat timpul. Vorbim mâine!':e?.stare===403?'Linkul nu mai e bun. Cere-i lui Marius altul.':'N-a mers legătura. Mai apasă o dată.';
@@ -549,7 +549,7 @@ async function deschide(){if(pc||seLeaga)return;if(!navigator.mediaDevices?.getU
     p.onconnectionstatechange=()=>{if(['failed','closed'].includes(p.connectionState)&&pc===p)inchide('S-a rupt legătura. Mai apasă o dată.','er')};
     await p.setLocalDescription(await p.createOffer({offerToReceiveAudio:true}));
     const r=await cere('sdp',{sdp:p.localDescription.sdp,me:d.me,memorie:mem});if(pc!==p)return;ramas=r.ramas;luat=luat0=vorbaLa=Date.now();await p.setRemoteDescription({type:'answer',sdp:r.sdp});
-    navigator.wakeLock?.request('screen').then(x=>treaz=x).catch(()=>{});let bat=0;
+    tineTreaz();let bat=0;
     ceas=setInterval(()=>{if(!legat&&Date.now()-vorbaLa>20000)return inchide('N-a mers legătura. Încearcă pe altă rețea.','er');const r=ramas-(Date.now()-luat)/1000;if(++bat%4===0)cere('puls').then(x=>{ramas=x.ramas;luat=Date.now()}).catch(e=>{if(e.stare===403)inchide(spune(e),'er')});
       if(legat&&!greuLa&&!parereCerut&&!anunt&&Date.now()-luat0>150000&&turns.filter(x=>x.cine==='el').length>3){parereCerut=true;d.parereLa=Date.now();tine();
         trimite('session.thinking.append','If this call is relaxed, at the next natural gap I ask once, like a friend, one plain question: how it feels to talk with me and what I should do differently (like „Auzi, cum ți se pare să vorbești cu mine? Ce-ai schimba? Zi-mi pe bune.”). Not if this person is upset, in a hurry or saying goodbye. I take the answer as it is, say it back in one short sentence and ask if I may tell Marius exactly that, without a name. Only a clear yes counts; then I thank in two words and we go back to what we were talking about.')}
@@ -573,6 +573,9 @@ $('sa').onclick=()=>{d.acte=[];atasat=null;tine();$('sa').hidden=true};
 $('in').onclick=()=>$('men').hidden=true;let sigur=0;
 $('st2').onclick=e=>{if(!sigur){sigur=1;e.target.textContent='Sigur? Apasă încă o dată';setTimeout(()=>{sigur=0;e.target.textContent='Șterge tot ce știe despre mine'},4000);return}sigur=0;turns=[];if(pc)inchide();d={me:'',ok:true,mem:[],disc:[],caiet:null,fir:[],aparat:d.aparat,parereLa:d.parereLa,spuse:[],scrise:[],acte:[],acteOk:false};noi=[];atasat=null;tine();e.target.textContent='Am șters tot';$('ms').textContent='Încă nu știu nimic despre tine.';$('mp').hidden=$('sa').hidden=true};
 $('da').onclick=()=>{d.me=$('nu').value.trim().slice(0,30);d.ok=true;tine();$('intro').hidden=true;deschide()};
+// ecranul rămâne aprins cât e pagina deschisă (cerut 24.12, 07:24), nu doar cât vorbim; browserul îl eliberează când pagina se ascunde, deci îl cerem iar
+function tineTreaz(){if(document.hidden||treaz&&!treaz.released)return;navigator.wakeLock?.request('screen').then(x=>{treaz=x}).catch(()=>{})}
+tineTreaz();document.addEventListener('visibilitychange',tineTreaz);document.addEventListener('pointerup',tineTreaz);
 let ascuns=null,zero=null;document.addEventListener('visibilitychange',()=>{clearTimeout(ascuns);clearInterval(zero);if(!document.hidden)return;ascuns=setTimeout(()=>pc&&inchide(),60000);
   // pe Android, în timpul unui apel, pagina primește liniște deplină (zero curat): după ~4 s se închide
   let z=0;zero=setInterval(()=>{if(!pc||Date.now()-alegeLa<90000||!anEl||ax?.state!=='running'){z=0;return}z=rms(anEl)===0?z+1:0;if(z>=4){clearInterval(zero);inchide('Te-a sunat cineva? Apasă și continuăm.')}},1000)});
