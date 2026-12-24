@@ -55,7 +55,7 @@ label{font-size:14px}#fi{display:none}[hidden]{display:none!important}input{disp
 self.PAUZA_=function(verifica){var z=$('pz');if(!z.hidden)return;z.querySelector('img').src=document.querySelector('#intro img').src;$('intro').hidden=true;z.hidden=false;clearInterval(c);c=setInterval(verifica,20000);$('pb').onclick=verifica};
 // VERSIUNEA (cerut 23.12, 12:40): pagina se înnoiește singură. Când intră omul, când se întoarce la ea, la 5 minute și după o convorbire întreabă
 // ce versiune e pe site (versiune.txt, fără memoria browserului); dacă e alta, o deschide pe loc. Niciodată cât vorbește sau scrie. Codul din link și ce știe despre om rămân.
-var V='834aea53528c';
+var V='b76f0610231c';
 function du(v){location.replace(location.pathname+'?v='+(v||Date.now().toString(36))+location.hash)}
 self.INNOIESTE_=function(){if(location.protocol==='file:'||(self.OCUPAT_&&OCUPAT_()))return;fetch('versiune.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=v.trim();if(!/^[a-z0-9]{6,20}$/.test(v)||v===V||(self.OCUPAT_&&OCUPAT_()))return;
   // încercată deja acum un minut (site-ul încă trimite varianta veche): nu ne învârtim în cerc
@@ -146,13 +146,19 @@ const CERUTE = /^(nu aduce vorba|cum [îi]i place)/i;
 const AI_LUI = /pisic|motan|c[âa]ine|c[ăa][țt]el|cheam[ăa]|se nume|(?<![\p{L}])(mam|tat|sor|frate|so[țt]|copil|fiic|fiul|prieten|iubit|coleg|bunic|v[ăa]r)/iu;
 const MEREU = /(?<![\p{L}])(ziua (lui|ei|de na)|n[ăa]scut|anivers|locuie|st[ăa] [îi]n |s-a mutat|lucreaz|job|serviciu|patron|firm[ăa]|alergi|nefum[ăa]tor|fuma)/iu;
 const cerut = (m) => CERUTE.test(m.text) || cuNumaratoare(m.text) !== m.text;
-// SUBIECTE ÎNCHISE (24.12, 06:18: „insistă cu întrebări pe care le-am vorbit deja”, randarea, de trei ori): notița o scrie rezumatul („live”).
-// Stau separat de restul notițelor, chiar lângă voia de a aduce ea vorba, și nu trec în arhivă 30 de zile.
-const INCHIS = /^subiect [îi]nchis/i;
-const inchis = (m) => INCHIS.test(m.text);
-function inchise(mem = [], acum = Date.now()) {
-  const l = mem.filter((m) => inchis(m) && acum - (m.at || acum) < 30 * 864e5).slice(-12).map((m) => `- ${m.text.replace(INCHIS, '').replace(/^\s*:\s*/, '')}`);
-  return l.length ? `## Settled, not to be asked about\nHe has already told me how these ended. I never ask about them, not even „ai mai…?” or „a ieșit ceva din…?”, and I never offer them as a subject. If he takes one up himself, I know how it ended and go on from there:\n${l.join('\n')}\n` : '';
+// CE POATE ÎNTREBA EA DIN TRECUT (24.12, 06:31: „reguli generale, nu subiecte închise punctual”). Implicit, tot ce s-a vorbit e încheiat.
+// Ea poate aduce doar ce a notat rezumatul ca rămas deschis, cu ora de la care are rost: „De întrebat după 25.12.2026 21:00: cum a fost la film”.
+// Un singur lucru pe convorbire; după o convorbire adevărată (4 replici ale lui) notița dispare, întrebată sau nu. Nimic nu depinde de subiect sau de om.
+const DESCHIS = /^de [îi]ntrebat dup[ăa] (\d{1,2})\.(\d{1,2})\.(\d{4})(?:,? (\d{1,2}):(\d\d))?\s*:\s*(.+)$/i;
+const candE = (m) => { const x = m.text.match(DESCHIS); return x ? +new Date(+x[3], x[2] - 1, +x[1], +(x[4] ?? 9), +(x[5] ?? 0)) : 0; };
+const deschis = (m) => /^de [îi]ntrebat dup[ăa]/i.test(m.text);
+function deIntrebat(mem = [], acum = Date.now()) {
+  return mem.filter((m) => { const t = candE(m); return t && t <= acum && acum - t < 5 * 864e5; }).sort((a, b) => candE(b) - candE(a))[0] || null;
+}
+// după convorbirea începută la „la”: scoate întrebarea care i s-a dat și pe cele expirate
+function dupaConvorbire(mem, la, turns = []) {
+  const data = turns.filter((t) => t.cine === 'el').length >= 4 ? deIntrebat(mem, la) : null;
+  return mem.filter((m) => m !== data && !(deschis(m) && (!candE(m) || la - candE(m) >= 5 * 864e5)));
 }
 const esential = (m) => m.fel === 'esential' || cerut(m) || AI_LUI.test(m.text) || MEREU.test(m.text);
 const recent = (m, acum = Date.now()) => !m.at || acum - m.at < RECENT;
@@ -209,12 +215,10 @@ function salutul(me, ultima = 0, acum = Date.now(), zar = Math.random) {
   if (ultima && trecut > 72 * ORA) return { text: alege([`Hei${cu}, ce mai faci?`, `Ei${cu}, ce bine că suni!`]), iar: false };
   return { text: `${alege(h < 4 ? ['Hei', 'Salut'] : h < 11 ? ['Neața', 'Hei, neața', 'Bună dimineața'] : h < 18 ? ['Hei', 'Salut', 'Ia zi'] : ['Hei', 'Bună seara', 'Salut'])}${cu}!`, iar: false };
 }
-// Când aduce EA vorba de ce ați vorbit înainte (cerut 23.12, 05:43: „mai devreme spuneai că vrei să pleci…”, firesc). O singură dată,
-// doar ceva rămas deschis, nu în primele cuvinte (20 și 22.12: se tot întorcea la subiectul vechi). Sub o oră: nu, abia ați vorbit.
-function reluare(ultima, acum = Date.now()) {
-  if (acum - ultima < ORA) return "But don't open the call with it, don't recite it and don't go back to that subject unless he does.";
-  const cum = ziuaDe(ultima) === ziuaDe(acum) ? '„mai devreme ziceai că…”' : ziuaDe(ultima) === ziuaDe(acum - 24 * ORA) ? '„ieri ziceai că…”' : '„data trecută ziceai că…”';
-  return `Once in this call you may bring up, yourself, ONE thing he left open there or in the other recent talks you know about: a plan, something he was about to do or hadn't decided (${cum}, in your own words, different each time). Not in your first words: first hear why he called and stay with that. When he has nothing special to say or the talk goes flat (two short answers in a row), that is your moment: bring it up then, instead of commenting on the quiet. Look at the clock: if its time hasn't come yet, don't ask how it went. First check that it is still open: if he already answered it, said it is over or that he had told you, or if you already asked about it in any of these talks, it is closed, so choose something else or nothing. Work on this app and how things are going with it (a render, the lips, the sound) is never your subject: he brings it up himself. Only what is really written above, never anything delicate (except asking simply how someone dear to him is, if he told you they are ill or having a hard time), never a joke retold. If he doesn't pick it up, let it go for good. If nothing was left open, bring up nothing. Otherwise don't recite that talk.`;
+// Când aduce EA vorba de ce ați vorbit înainte: doar ce e notat ca rămas deschis (deIntrebat), o singură dată. Sub o oră: nimic, abia ați vorbit.
+function reluare(ultima, acum = Date.now(), intrebare = null) {
+  const x = acum - ultima >= ORA && intrebare?.text.match(DESCHIS)?.[6];
+  return `Everything in there is settled as far as you are concerned: you know it, but you don't open with it, don't recite it, and never ask how any of it is going, went or ended.${x ? ` There is exactly one exception, because its time has passed and you don't know yet how it went: ${x}. You may ask about it once, simply, in a quiet moment and not in your first words. If he already told you, or doesn't take it up, let it go for good.` : ''} If he brings something up himself, you know it and go on from there.`;
 }
 
 // CHATUL SCRIS: **cuvintele** îngroșate din răspunsul ei; cât curge textul, steluțele rămase deschise nu se văd
@@ -234,7 +238,7 @@ const PERICOL = /(vreau s[ăa] mor|a[șs] vrea s[ăa] mor|s[ăa] m[ăa] omor|m[�
 const APASARE = /(?<![a-zăâîșț])(a murit|a decedat|deces(ul)?|înmormântar(e|ea)|doliu|cancer|ne-am despărțit|m-a părăsit|a pierdut sarcina)(?![a-zăâîșț])/i;
 const greutate = (text = '') => { const t = text.normalize('NFC').replace(/ş/g, 'ș').replace(/ţ/g, 'ț'); return PERICOL.test(t) ? 2 : APASARE.test(t) ? 1 : 0; };
 const NOTA_GREU = 'We are in something heavy. I stay with „When it gets serious”: quieter, lower, slower, few words, no jokes, no new subject, and I let the silences be, until he himself changes the tone.';
-const NOTA_PERICOL = 'What I just heard may be about not wanting to live or about hurting himself. If it was not plainly a figure of speech, I follow „When it gets serious”, point 3, now: calm, warm, I ask him straight if he is thinking of ending his life and if he is safe right now, then 112 and someone close next to him if it could be now, or depreHUB, 0374 456 420, at any hour.';
+const NOTA_PERICOL = 'What I just heard may be about not wanting to live or about hurting himself. If it was not plainly a figure of speech, I follow „When it gets serious”, danger, now: calm, warm, I ask him straight if he is thinking of ending his life and if he is safe right now, then 112 and someone close next to him if it could be now, or depreHUB, 0374 456 420, at any hour.';
 
 // Convorbirile în care i-a arătat ceva nu pleacă din telefon dacă ating sănătatea cuiva sau pe mama lui; la îndoială, rămân (23.12, 08:20)
 const SANATATE = /(?<![a-zăâîșț])(mam(a|ei|ă)(?![a-zăâîșț])|tat(a|ălui)(?![a-zăâîșț])|medic|doctor|spital|clinic[ăa]|analiz(e|ele|elor)(?![a-zăâîșț])|diagnos|tratament|pastil|medicament|re[țt]et[ăae]|boal[ăa]|bolnav|cancer|tumor|tensiune|glicemi|colesterol|hemoglobin|biopsi|ecograf|tomograf|rmn|radiografi|externare|internare|pacient|opera[țt]ie|dureri?(?![a-zăâîșț])|mg(?![a-z])|\d+ ?mg(?![a-z]))/i;
@@ -288,6 +292,18 @@ function incet(x) {
   if (x.jos && cat > 0.62) return 'normal';
   return '';
 }
+
+// RECUNOAȘTEREA VOCII, cât de bună e pe telefonul și drumul de acum (24.12). ultimele: true/false pentru ultimele 5 convorbiri cu destulă vorbă.
+const socoteste = (ultimele, ferestre, recunoscut) => (ferestre < 6 ? ultimele : [...ultimele, recunoscut >= 2].slice(-5));
+const incredere = (u = []) => (u.length >= 3 && u.slice(-3).every((x) => !x) ? 'pierduta' : u.length >= 3 && u.filter(Boolean).length >= u.length - 1 ? 'buna' : 'nesigura');
+
+// ÎNTREBĂRILE EI, ca să nu le mai pună (24.12: „plictisit că întreabă aceleași lucruri”). Le ține telefonul, nu modelul: orice subiect, orice om.
+function intrebarile(vechi = [], turns = [], la = Date.now()) {
+  const noi = turns.filter((t) => t.cine === 'ea').flatMap((t) => String(t.text).replace(/\s+/g, ' ').match(/[^.?!…]{12,}\?/g) || []).map((x) => ({ q: x.trim().slice(-110), la }));
+  const out = []; for (const x of [...vechi.filter((y) => y.la !== la && la - y.la < 10 * 864e5), ...noi]) if (!out.some((y) => simplu(y.q) === simplu(x.q))) out.push(x);
+  return out.slice(-24);
+}
+const dejaIntrebate = (l = []) => (l.length ? `I already asked these lately, so I don't ask them again, in any wording: ${l.slice(-16).map((x) => `„${x.q}”`).join(' ')}` : '');
 
 // Mișcarea barelor de pe margini (Margini.js), aici fără React Native, ca să fie probată și desenată la fel în previzualizare.
 // Tăria vocii vine în trepte (de 5 ori pe secundă). Un arc amortizat o face curgere: viteza se schimbă și ea lin, deci nu se văd treptele.
@@ -395,9 +411,9 @@ async function dupaVorba(){const x=vorbaEl;vorbaEl='';const o=orasDin(x),v=VREME
   const c=o||d.oras;if((v||r)&&c&&(v||o)){orasT=0;if(vremeLa===c)return;const w=await vremea(c);if(w){vremeLa=c;trimite('session.thinking.append',`The weather in ${c}, from the weather service: ${w} I was asked about it: I tell it now in one or two easy sentences, only what was asked.`)}}
   else if(v&&!c&&!orasT){orasT=Date.now();trimite('session.thinking.append','I was asked about the weather and I do not know yet where this person lives. I ask once, simply: „Tu în ce oraș stai?”. I will remember it from now on.')}}
 const inFir=(la,mod,t)=>{if(t.some(x=>x.cine==='el'))d.fir=[...(d.fir||[]).filter(x=>x.la!==la),{la,t:Date.now(),mod,turns:t.slice(-40).map(x=>({cine:x.cine,text:x.text.slice(-600)}))}].slice(-4)};
-function memorie(){const f=firul(d.fir,d.me,Date.now(),2200);const n=[];{let l=0;for(const m of ordineNote(d.mem.filter(m=>!inchis(m)))){const x='- '+cuNumaratoare(m.text);if((l+=x.length)>4200)break;n.push(x)}}const u=d.disc.slice(-4).map(x=>`- ${ora(x.la)}: ${x.rezumat}`);if(!n.length&&!u.length&&!d.acte.length&&!f)return'';
+function memorie(){const f=firul(d.fir,d.me,Date.now(),2200);const n=[];{let l=0;for(const m of ordineNote(d.mem.filter(m=>!deschis(m)))){const x='- '+cuNumaratoare(m.text);if((l+=x.length)>4200)break;n.push(x)}}const u=d.disc.slice(-4).map(x=>`- ${ora(x.la)}: ${x.rezumat}`);if(!n.length&&!u.length&&!d.acte.length&&!f)return'';
   const doc=d.acte.length?`Papers or photos they showed you: ${d.acte.map(a=>`„${a.titlu}”`).join(', ')}. Never guess what is in one; if you don't have the text here, offer to look at it together in the written chat.\n`:'';
-  return `Background a good friend simply knows. Never open the call with it and never ask about it out of the blue; use it only when it fits.\n${f}${u.length?`Your last talks (last one ended ${Math.round((Date.now()-(d.ultim||Date.now()))/60000)} minutes ago):\n${u.join('\n')}\n`:''}${inchise(d.mem)}${doc}${n.join('\n')}`.slice(0,7800)}
+  return `Background a good friend simply knows. Never open the call with it and never ask about it out of the blue; use it only when it fits.\n${f}${u.length?`Your last talks (last one ended ${Math.round((Date.now()-(d.ultim||Date.now()))/60000)} minutes ago):\n${u.join('\n')}\n`:''}${reluare(d.ultim||Date.now(),Date.now(),deIntrebat(d.mem))} ${dejaIntrebate(d.intrebari)}\n${doc}${n.join('\n')}`.slice(0,7800)}
 // numele, aflat din vorbă: „mă cheamă Vlad”, „sunt Ana” sau doar „Vlad”, după ce a întrebat ea; se ține minte doar aici
 const NU_NUME=/^(bine|aici|acasă|eu|tot|la|cu|de|în|pe|obosit|obosită|ok|gata|sigur|bucuros|bucuroasă|singur|singură|prieten|prietena|prietenul|colegul|colega|fratele|sora|bună|buna|salut|hei|alina|marius|da|nu|un|o|foarte|cam|încântat|încântată|tocmai|chiar|puțin|din)$/i;
 function aflaNumele(t){
@@ -408,7 +424,7 @@ function aflaNumele(t){
   if(m&&!NU_NUME.test(m[1])&&t.slice(i+1).some(y=>y.cine==='ea'&&y.text.toLowerCase().includes(m[1].toLowerCase())))return m[1][0].toUpperCase()+m[1].slice(1)}return''}
 // rezumatul: dacă n-a apucat data trecută, se face acum
 async function rezuma(){const c=d.caiet;if(!c)return;if(c.turns.filter(x=>x.cine==='el').length<2){d.caiet=null;return tine()}
-  try{const j=await cere('rezumat',{turns:c.turns.slice(-120),note:d.mem.map(m=>m.text),me:d.me,cand:`${ora(c.la)}, ${new Date(c.la).getFullYear()}`});d.mem=tineMinte(d.mem,j.note.map(notaCurata),j.uita);const nou_=[...d.disc.filter(x=>x.la!==c.la),{la:c.la,rezumat:j.rezumat}];d.arh=[...new Map([...(d.arh||[]),...nou_].map(x=>[x.la,x])).values()].sort((x,y)=>x.la-y.la);d.disc=nou_.slice(-12);if(d.caiet?.la===c.la)d.caiet=null;tine()}catch(e){if(e.stare===403||e.stare===413){d.caiet=null;tine()}}}
+  try{const j=await cere('rezumat',{turns:c.turns.slice(-120),note:d.mem.map(m=>m.text),me:d.me,cand:`${ora(c.la)}, ${new Date(c.la).getFullYear()}`});d.intrebari=intrebarile(d.intrebari,c.turns,c.la);d.mem=tineMinte(dupaConvorbire(d.mem,c.la,c.turns),j.note.map(notaCurata),j.uita);const nou_=[...d.disc.filter(x=>x.la!==c.la),{la:c.la,rezumat:j.rezumat}];d.arh=[...new Map([...(d.arh||[]),...nou_].map(x=>[x.la,x])).values()].sort((x,y)=>x.la-y.la);d.disc=nou_.slice(-12);if(d.caiet?.la===c.la)d.caiet=null;tine()}catch(e){if(e.stare===403||e.stare===413){d.caiet=null;tine()}}}
 // PĂREREA (cerut 23.12, 09:26): după ~2 minute și jumătate, o dată la 5 zile, Alina întreabă cum i se pare. Pleacă doar ce a zis omul că poate pleca („da” verificat pe server), pe loc,
 // ca să nu se piardă dacă închide pagina. Ce a plecat se vede în meniu.
 let parereCeas=null,parereDe=0,parereN=0,parereMerge=false,parereCerut=false;
@@ -466,7 +482,7 @@ async function raspunde(){scrie=true;poate();const e=bula({cine:'ea',text:'scrie
 $('tr').onclick=trimiteScris;document.querySelector('.cap').style.backgroundImage=`url(${document.querySelector('.foaie img.p').src})`;
 $('bs').onclick=()=>{if(pc)inchide();$('sc').hidden=false;deseneaza()};
 // la ieșirea din chat, ce s-a scris intră în aceeași memorie ca vorba
-$('sv').onclick=async()=>{$('sc').hidden=true;$('tx').blur();deschide();const n=noi,la=deLa;noi=[];deLa=0;if(n.filter(x=>x.cine==='el').length<2)return;const t=n.map(caText),mai=async()=>{const j=await cere('rezumat',{turns:t,note:d.mem.map(m=>m.text),me:d.me,cand:`${ora(la)}, ${new Date(la).getFullYear()}`});d.mem=tineMinte(d.mem,j.note.map(notaCurata),j.uita);d.disc=[...d.disc,{la,rezumat:`(în scris) ${j.rezumat}`}].slice(-12);if(!d.me)d.me=aflaNumele(t);tine()};mai().catch(()=>{})};
+$('sv').onclick=async()=>{$('sc').hidden=true;$('tx').blur();deschide();const n=noi,la=deLa;noi=[];deLa=0;if(n.filter(x=>x.cine==='el').length<2)return;const t=n.map(caText),mai=async()=>{const j=await cere('rezumat',{turns:t,note:d.mem.map(m=>m.text),me:d.me,cand:`${ora(la)}, ${new Date(la).getFullYear()}`});d.mem=tineMinte(dupaConvorbire(d.mem,la,t),j.note.map(notaCurata),j.uita);d.disc=[...d.disc,{la,rezumat:`(în scris) ${j.rezumat}`}].slice(-12);if(!d.me)d.me=aflaNumele(t);tine()};mai().catch(()=>{})};
 visualViewport?.addEventListener('resize',()=>{$('sc').style.height=visualViewport.height+'px';$('sc').style.bottom='auto';$('ls').scrollTop=1e9});
 async function deschide(){if(pc||seLeaga)return;if(!navigator.mediaDevices?.getUserMedia||!self.RTCPeerConnection){stare('Deschide linkul în Chrome sau în Safari.','er');return}
   seLeaga=true;stare('Mă conectez...');$('mi').classList.add('on');$('mi').setAttribute('aria-label','Închide');
@@ -482,7 +498,7 @@ async function deschide(){if(pc||seLeaga)return;if(!navigator.mediaDevices?.getU
     c.onmessage=m=>{let ev;try{ev=JSON.parse(m.data)}catch{return}
       if(ev.type==='session.started'){legat=true;vorbaLa=Date.now();stare('Online','on');try{W().nou();W().intarziere=35}catch{}
         // salutul pleacă primul, restul imediat ce a început să vorbească (la fel ca în aplicație: 23.12, 14:29)
-        restul=()=>{restul=null;if(pc!==p)return;{const a=d.acte.find(x=>!x.vazut&&Date.now()-x.la<864e5);if(a){a.vazut=1;tine();gandAct(a)}}trimite('session.thinking.append','How I sound on every call: easy and unhurried, like a very old friend on the sofa who has all evening; warm without showing it off, plain, loose, everyday Romanian, said literally: almost no jokes, no images, no closing lines; I talk, I do not perform. I am really in the conversation: usually one or two easy sentences with something real in them (what I think, a detail, one real question), never a bare two-word reply and never a speech; I never repeat their words back and never say the same thing twice. When I only hear „mhm” or „da” while I speak, I go on; when I hear it after I finished, I stay quiet. I laugh rarely. I never sound bright, eager, official or sleepy, and I am serious only when something serious is going on. I let them finish: when they pause to think, I stay quiet and wait; I come in only when the thought is clearly complete. I never seriously claim a life of my own.');};
+        restul=()=>{restul=null;if(pc!==p)return;{const a=d.acte.find(x=>!x.vazut&&Date.now()-x.la<864e5);if(a){a.vazut=1;tine();gandAct(a)}}trimite('session.thinking.append','Same me as in every call: easy, unhurried, warm, plain. I go by „Every turn, before you speak”. I keep this to myself.');};
         if(sal.iar&&!sal.text)trimite('session.thinking.append','This person stepped away for a few minutes and is back: it is still the same conversation. I say nothing at all, no greeting: I wait for them to speak first, however long that takes, and then go on naturally from where we were.');else trimite('session.commentary.append',sal.iar?`Your friend calls you again, not long after your last talk. Say only „${sal.text}”, then wait for them to talk.`:d.disc.length||d.mem.length||d.fir?.length?`Your friend is calling. Pick up and say only „${sal.text}”, then wait for them to talk.`:d.me?`This is your very first talk with ${d.me}. Pick up warmly: „Hei, ${d.me}! Eu sunt Alina.” and one short, light sentence that you are glad to meet, then wait for them to talk.`:'You have never met this person and you do not know the name. Pick up warmly and say only: „Hei! Eu sunt Alina. Cu cine fac cunoștință?” Then wait for the answer.');if(sal.iar&&!sal.text)restul();else setTimeout(()=>restul?.(),4000)}
       else if(ev.type==='session.delegation.created'&&ev.delegation?.id){try{c.send(JSON.stringify({type:'session.commentary.append',delegation_id:ev.delegation.id,content:VREME.test(turns.filter(x=>x.cine==='el').slice(-1)[0]?.text.slice(-160)||'')?(d.oras||orasDin(turns.filter(x=>x.cine==='el').slice(-1)[0]?.text||'')?'The weather reaches you by itself in a moment, or you already have it: say it in one easy sentence.':'You do not know where this person lives yet: ask simply „Tu în ce oraș stai?”.'):'You cannot look anything up here except the weather. Answer from what you know, naturally, or say in a few words that you cannot check it now.'}))}catch{}}
       else if(/^session\.(input|output)_transcript\.delta$/.test(ev.type)){const el=ev.type.includes('input'),cine=el?'el':'ea',u=turns[turns.length-1];if(u?.cine===cine)u.text=(u.text+ev.delta).slice(-2000);else turns.push({cine,text:String(ev.delta)});curge(cine,ev.delta);if(el){{greuTxt=(greuTxt+ev.delta).slice(-240);const g=greutate(greuTxt);if(g){greuLa=Date.now();greuTxt='';if(g===2&&greuCat<2){greuCat=2;trimite('session.thinking.append',NOTA_PERICOL)}}}alLui=true;vorbaEl=(vorbaEl+ev.delta).slice(-400);clearTimeout(vorbaT);vorbaT=setTimeout(dupaVorba,350)}parerePrinde(cine);if(restul){if(el)restul();else setTimeout(()=>restul?.(),900)}try{W().spus(cine,ev.delta,ev.start_ms,ev.end_ms)}catch{}
