@@ -55,7 +55,7 @@ label{font-size:14px}#fi{display:none}[hidden]{display:none!important}input{disp
 self.PAUZA_=function(verifica){var z=$('pz');if(!z.hidden)return;z.querySelector('img').src=document.querySelector('#intro img').src;$('intro').hidden=true;z.hidden=false;clearInterval(c);c=setInterval(verifica,20000);$('pb').onclick=verifica};
 // VERSIUNEA (cerut 23.12, 12:40): pagina se înnoiește singură. Când intră omul, când se întoarce la ea, la 5 minute și după o convorbire întreabă
 // ce versiune e pe site (versiune.txt, fără memoria browserului); dacă e alta, o deschide pe loc. Niciodată cât vorbește sau scrie. Codul din link și ce știe despre om rămân.
-var V='c8552f3efca9';
+var V='4ede6099e039';
 function du(v){location.replace(location.pathname+'?v='+(v||Date.now().toString(36))+location.hash)}
 self.INNOIESTE_=function(){if(location.protocol==='file:'||(self.OCUPAT_&&OCUPAT_()))return;fetch('versiune.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=v.trim();if(!/^[a-z0-9]{6,20}$/.test(v)||v===V||(self.OCUPAT_&&OCUPAT_()))return;
   // încercată deja acum un minut (site-ul încă trimite varianta veche): nu ne învârtim în cerc
@@ -196,7 +196,7 @@ const orasDin = (text) => { const x = simplu(text); let r = null, p = -1; for (c
 const VREME = /(?<![\p{L}])(prognoz|umbrel|plou[ăa]|ploaie|ninge|ninsoare|[îi]nghe[țt]|ce temperatur|c[âa]te grade|vremea (de |[îi]n |la |afar|azi|m[âa]ine|ast)|(ce|cum) (mai )?(e|este|va fi|o s[ăa] fie|zice)?\s?(cu )?vreme|(e|o s[ăa] fie|va fi) (frig|cald|soare)( [\p{L}]+)? ?(afar|azi|m[âa]ine))/iu;
 const STAU = /(?<![\p{L}])(stau|locuiesc|m-am mutat|sunt din|acas[ăa])(?![\p{L}])/iu;
 // Primul cuvânt când deschizi aplicația, după cât a trecut (cerut 23.12, 05:21 și 05:42: „cum s-ar comporta un prieten real?”).
-// Sub o oră: reia vorba, fără salut. 1–4 ore: un „hei” scurt. Peste 4 ore, în aceeași zi: „hei, ce-ai mai făcut?”. Zi nouă: salut după
+// Sub 4 ore: reia vorba, fără salut. Peste 4 ore, în aceeași zi: „hei”. Zi nouă: salut după
 // oră („bună dimineața” o dată pe zi). Peste 3 zile: se bucură, fără reproș. Ziua începe la 4 dimineața, ca la oameni.
 // ultima: când s-a terminat convorbirea trecută.
 const ORA = 3600e3;
@@ -206,14 +206,12 @@ let spuse = [];
 function salutul(me, ultima = 0, acum = Date.now(), zar = Math.random) {
   const m = (me || '').trim(), alege = (l) => { const n = l.filter((x) => !spuse.includes(x)), x = (n.length ? n : l)[Math.floor(zar() * (n.length || l.length))]; spuse = [...spuse, x].slice(-5); return x; }, trecut = acum - ultima, h = new Date(acum).getHours();
   const cu = m && zar() < 0.7 ? `, ${m}` : '';
-  // 23.12, 11:36 („dacă mă întorc foarte repede, nu mai zice nimic”): sub un minut, o vorbă scurtă, că știe că abia a plecat; peste un minut salută din nou
-  if (ultima && trecut < 60000) return { text: alege(['Ai și venit?', 'Repede te-ai întors!', 'Gata, ai revenit?', 'Ce-ai uitat?', 'Deja ți-a fost dor?', 'Aici sunt, n-am plecat!']), iar: true };
-  // 23.12, 13:37: „nu salut, ca și cum nu ne-am mai văzut, dar vorbești tu prima”. Sub 10 minute, același fir; de la 10 minute la 4 ore începe ea, firesc, fără „hei” sau „bună”
-  if (ultima && trecut < 10 * 60000) return { text: alege(['Te-ascult!', 'Spune!', 'Aici sunt!', 'Te aud!', 'Gata, sunt aici!', 'Ai revenit!']), iar: true };
-  if (ultima && trecut < 4 * ORA) return { text: alege(['Ia zi, ce mai e nou?', 'Ei, ce-ai mai făcut?', `Cum mai merge${cu}?`, `Ei${cu}, povestește!`, 'Spune, cum mai e?', `Ce mai zici${cu}?`]), iar: true };
-  if (ultima && ziuaDe(ultima) === ziuaDe(acum)) return { text: alege([`Hei${cu}, ce-ai mai făcut?`, `Ei${cu}, cum merge ziua?`, `Hei${cu}, ia zi, ce mai faci?`]), iar: false };
-  if (ultima && trecut > 72 * ORA) return { text: alege([`Hei${cu}, ce mai faci?`, `Ei${cu}, ce bine că suni!`]), iar: false };
-  return { text: `${alege(h < 4 ? ['Hei', 'Salut'] : h < 11 ? ['Neața', 'Hei, neața', 'Bună dimineața'] : h < 18 ? ['Hei', 'Salut', 'Ia zi'] : ['Hei', 'Bună seara', 'Salut'])}${cu}!`, iar: false };
+  // La revenire: o vorbă scurtă, că e acolo. Nu cere nimic, nu întreabă „ce mai e nou?” și nu se arată dornică (24.12): începe omul, cu ce vrea.
+  if (ultima && trecut < 60000) return { text: alege(['Ai și venit?', 'Repede te-ai întors!', 'Ce-ai uitat?', 'Aici sunt, n-am plecat!']), iar: true };
+  if (ultima && trecut < 4 * ORA) return { text: alege(['Aici sunt!', 'Te aud!', `Te ascult${cu}!`, 'Ai revenit!', 'Gata, sunt aici!']), iar: true };
+  if (ultima && ziuaDe(ultima) === ziuaDe(acum)) return { text: alege([`Hei${cu}!`, `Salut${cu}!`, `Hei${cu}, bine că suni!`]), iar: false };
+  if (ultima && trecut > 72 * ORA) return { text: alege([`Hei${cu}, ce bine că suni!`, `Ei${cu}, ce mă bucur!`]), iar: false };
+  return { text: `${alege(h < 4 ? ['Hei', 'Salut'] : h < 11 ? ['Neața', 'Hei, neața', 'Bună dimineața'] : h < 18 ? ['Hei', 'Salut'] : ['Hei', 'Bună seara', 'Salut'])}${cu}!`, iar: false };
 }
 // Când aduce EA vorba de ce ați vorbit înainte: doar ce e notat ca rămas deschis (deIntrebat), o singură dată. Sub o oră: nimic, abia ați vorbit.
 function reluare(ultima, acum = Date.now(), intrebare = null) {
@@ -237,8 +235,6 @@ function pentruClaude(m) {
 const PERICOL = /(vreau s[ăa] mor|a[șs] vrea s[ăa] mor|s[ăa] m[ăa] omor|m[ăa] sinucid|sinucider|s[ăa] m[ăa] sinucid|nu mai vreau s[ăa] tr[ăa]iesc|s[ăa]-mi iau via[țt]a|s[ăa] termin cu via[țt]a|s[ăa]-mi fac r[ăa]u|nu mai are rost s[ăa] tr[ăa]iesc)(?!\s+(de (râs|ras|rușine|rusine|cald|foame|plictiseal|somn)|cu (munca|treaba|firea)))/i;
 const APASARE = /(?<![a-zăâîșț])(a murit|a decedat|deces(ul)?|înmormântar(e|ea)|doliu|cancer|ne-am despărțit|m-a părăsit|a pierdut sarcina)(?![a-zăâîșț])/i;
 const greutate = (text = '') => { const t = text.normalize('NFC').replace(/ş/g, 'ș').replace(/ţ/g, 'ț'); return PERICOL.test(t) ? 2 : APASARE.test(t) ? 1 : 0; };
-const NOTA_GREU = 'We are in something heavy. I stay with „When it gets serious”: quieter, lower, slower, few words, no jokes, no new subject, and I let the silences be, until he himself changes the tone.';
-const NOTA_PERICOL = 'What I just heard may be about not wanting to live or about hurting himself. If it was not plainly a figure of speech, I follow „When it gets serious”, danger, now: calm, warm, I ask him straight if he is thinking of ending his life and if he is safe right now, then 112 and someone close next to him if it could be now, or depreHUB, 0374 456 420, at any hour.';
 
 // Convorbirile în care i-a arătat ceva nu pleacă din telefon dacă ating sănătatea cuiva sau pe mama lui; la îndoială, rămân (23.12, 08:20)
 const SANATATE = /(?<![a-zăâîșț])(mam(a|ei|ă)(?![a-zăâîșț])|tat(a|ălui)(?![a-zăâîșț])|medic|doctor|spital|clinic[ăa]|analiz(e|ele|elor)(?![a-zăâîșț])|diagnos|tratament|pastil|medicament|re[țt]et[ăae]|boal[ăa]|bolnav|cancer|tumor|tensiune|glicemi|colesterol|hemoglobin|biopsi|ecograf|tomograf|rmn|radiografi|externare|internare|pacient|opera[țt]ie|dureri?(?![a-zăâîșț])|mg(?![a-z])|\d+ ?mg(?![a-z]))/i;
@@ -304,6 +300,52 @@ function intrebarile(vechi = [], turns = [], la = Date.now()) {
   return out.slice(-24);
 }
 const dejaIntrebate = (l = []) => (l.length ? `I already asked these lately, so I don't ask them again, in any wording: ${l.slice(-16).map((x) => `„${x.q}”`).join(' ')}` : '');
+
+// TOT CE I SE ȘOPTEȘTE ALINEI ÎN TIMPUL CONVORBIRII, într-un singur loc (24.12, curățenia). Trei feluri:
+// - fapt: ceva adevărat, de la telefon sau din memorie (vremea, o amintire, ce e într-un document). Pleacă pe loc.
+// - miscare: cum e mai bine să fie acum (mai încet, mai puțin, atenție la pericol). Una odată: cea mai importantă, cu pauză între ele.
+//   Aici se va lega regizorul: el va alege mișcarea, telefonul doar o trimite.
+// - rosteste: ce trebuie spus cu voce tare acum.
+// Purtarea ei nu se descrie aici, ci doar în live_prompt. Nicio notă nu ține de un subiect sau de un om anume.
+const MISCARI = {
+  // rang: 9 = trece înaintea tuturor și nu așteaptă
+  pericol: { rang: 9, text: 'What I just heard may be about not wanting to live or about hurting himself. If it was not plainly a figure of speech, I follow „When it gets serious”, danger, now: calm, warm, I ask him straight if he is thinking of ending his life and if he is safe right now, then 112 and someone close next to him if it could be now, or depreHUB, 0374 456 420, at any hour.' },
+  greu: { rang: 5, text: 'We are in something heavy. I stay with „When it gets serious” until he himself changes the tone.' },
+  incet: { rang: 4, text: 'He is talking much more quietly than usual, on purpose. I match him: low, close, calm. I don\'t comment on it.' },
+  normal: { rang: 4, text: 'He is talking at his normal volume again, so I do too. I don\'t comment on it.' },
+  ton: { rang: 1, text: 'Same me as in every call: easy, unhurried, warm, plain. I go by „Every turn, before you speak”. I keep this to myself and just go on.' },
+};
+const PAUZA = 8000;
+
+// OpenAI primește cel mult ~500 de tokeni odată (20.12): bucăți de cel mult 900 de semne, rupte la rând nou
+function bucatiDe900(x) {
+  const out = []; let b = '';
+  for (const rand of String(x || '').split('\n')) for (const l of rand.match(/[\s\S]{1,900}/g) || ['']) { if (b && b.length + l.length > 900) { out.push(b); b = ''; } b += `${b ? '\n' : ''}${l}`; }
+  if (b.trim()) out.push(b);
+  return out;
+}
+
+// trimite(tip, text): spre OpenAI; false dacă legătura nu e deschisă. cheama(ms, f): setTimeout, schimbabil la probe
+function soapte(trimite, { acum = Date.now, cheama = (f, ms) => setTimeout(f, ms), opreste = clearTimeout, laTrimis = () => {} } = {}) {
+  let ultima = -Infinity, ultimulFel = '', asteapta = null, ceas = null;
+  const pleaca = (fel) => { if (trimite('session.thinking.append', MISCARI[fel].text)) { ultima = acum(); ultimulFel = fel; laTrimis(fel); } };
+  const elibereaza = () => { ceas = null; const f = asteapta; asteapta = null; if (f) pleaca(f); };
+  return {
+    fapt(x) { for (const b of bucatiDe900(x)) trimite('session.thinking.append', b); },
+    rosteste(x) { return trimite('session.commentary.append', x); },
+    regula(x) { return trimite('session.instructions.append', x); },
+    miscare(fel) {
+      const m = MISCARI[fel]; if (!m) return;
+      if (m.rang === 9) { opreste(ceas); ceas = null; asteapta = null; pleaca(fel); return; }
+      const rest = ultima + PAUZA - acum();
+      if (rest <= 0 && !asteapta) { if (fel !== ultimulFel || fel === 'ton') pleaca(fel); return; }
+      // nu se adună un șir de îndemnuri: rămâne doar cel mai important, iar la egalitate cel mai nou
+      if (!asteapta || m.rang >= MISCARI[asteapta].rang) asteapta = fel;
+      if (!ceas) ceas = cheama(elibereaza, Math.max(0, rest));
+    },
+    gata() { opreste(ceas); ceas = null; asteapta = null; ultima = -Infinity; ultimulFel = ''; }, // convorbirea următoare pornește curat
+  };
+}
 
 // Mișcarea barelor de pe margini (Margini.js), aici fără React Native, ca să fie probată și desenată la fel în previzualizare.
 // Tăria vocii vine în trepte (de 5 ori pe secundă). Un arc amortizat o face curgere: viteza se schimbă și ea lin, deci nu se văd treptele.
@@ -413,7 +455,7 @@ async function dupaVorba(){const x=vorbaEl;vorbaEl='';const o=orasDin(x),v=VREME
 const inFir=(la,mod,t)=>{if(t.some(x=>x.cine==='el'))d.fir=[...(d.fir||[]).filter(x=>x.la!==la),{la,t:Date.now(),mod,turns:t.slice(-40).map(x=>({cine:x.cine,text:x.text.slice(-600)}))}].slice(-4)};
 function memorie(){const f=firul(d.fir,d.me,Date.now(),2200);const n=[];{let l=0;for(const m of ordineNote(d.mem.filter(m=>!deschis(m)))){const x='- '+cuNumaratoare(m.text);if((l+=x.length)>4200)break;n.push(x)}}const u=d.disc.slice(-4).map(x=>`- ${ora(x.la)}: ${x.rezumat}`);if(!n.length&&!u.length&&!d.acte.length&&!f)return'';
   const doc=d.acte.length?`Papers or photos they showed you: ${d.acte.map(a=>`„${a.titlu}”`).join(', ')}. Never guess what is in one; if you don't have the text here, offer to look at it together in the written chat.\n`:'';
-  return `Background a good friend simply knows. Never open the call with it and never ask about it out of the blue; use it only when it fits.\n${f}${u.length?`Your last talks (last one ended ${Math.round((Date.now()-(d.ultim||Date.now()))/60000)} minutes ago):\n${u.join('\n')}\n`:''}${reluare(d.ultim||Date.now(),Date.now(),deIntrebat(d.mem))} ${dejaIntrebate(d.intrebari)}\n${doc}${n.join('\n')}`.slice(0,7800)}
+  return `${f}${u.length?`Your last talks (last one ended ${Math.round((Date.now()-(d.ultim||Date.now()))/60000)} minutes ago):\n${u.join('\n')}\n`:''}${reluare(d.ultim||Date.now(),Date.now(),deIntrebat(d.mem))} ${dejaIntrebate(d.intrebari)}\n${doc}${n.join('\n')}`.slice(0,7800)}
 // numele, aflat din vorbă: „mă cheamă Vlad”, „sunt Ana” sau doar „Vlad”, după ce a întrebat ea; se ține minte doar aici
 const NU_NUME=/^(bine|aici|acasă|eu|tot|la|cu|de|în|pe|obosit|obosită|ok|gata|sigur|bucuros|bucuroasă|singur|singură|prieten|prietena|prietenul|colegul|colega|fratele|sora|bună|buna|salut|hei|alina|marius|da|nu|un|o|foarte|cam|încântat|încântată|tocmai|chiar|puțin|din)$/i;
 function aflaNumele(t){
@@ -498,10 +540,10 @@ async function deschide(){if(pc||seLeaga)return;if(!navigator.mediaDevices?.getU
     c.onmessage=m=>{let ev;try{ev=JSON.parse(m.data)}catch{return}
       if(ev.type==='session.started'){legat=true;vorbaLa=Date.now();stare('Online','on');try{W().nou();W().intarziere=35}catch{}
         // salutul pleacă primul, restul imediat ce a început să vorbească (la fel ca în aplicație: 23.12, 14:29)
-        restul=()=>{restul=null;if(pc!==p)return;{const a=d.acte.find(x=>!x.vazut&&Date.now()-x.la<864e5);if(a){a.vazut=1;tine();gandAct(a)}}trimite('session.thinking.append','Same me as in every call: easy, unhurried, warm, plain. I go by „Every turn, before you speak”. I keep this to myself.');};
+        restul=()=>{restul=null;if(pc!==p)return;{const a=d.acte.find(x=>!x.vazut&&Date.now()-x.la<864e5);if(a){a.vazut=1;tine();gandAct(a)}}trimite('session.thinking.append',MISCARI.ton.text);};
         if(sal.iar&&!sal.text)trimite('session.thinking.append','This person stepped away for a few minutes and is back: it is still the same conversation. I say nothing at all, no greeting: I wait for them to speak first, however long that takes, and then go on naturally from where we were.');else trimite('session.commentary.append',sal.iar?`Your friend calls you again, not long after your last talk. Say only „${sal.text}”, then wait for them to talk.`:d.disc.length||d.mem.length||d.fir?.length?`Your friend is calling. Pick up and say only „${sal.text}”, then wait for them to talk.`:d.me?`This is your very first talk with ${d.me}. Pick up warmly: „Hei, ${d.me}! Eu sunt Alina.” and one short, light sentence that you are glad to meet, then wait for them to talk.`:'You have never met this person and you do not know the name. Pick up warmly and say only: „Hei! Eu sunt Alina. Cu cine fac cunoștință?” Then wait for the answer.');if(sal.iar&&!sal.text)restul();else setTimeout(()=>restul?.(),4000)}
       else if(ev.type==='session.delegation.created'&&ev.delegation?.id){try{c.send(JSON.stringify({type:'session.commentary.append',delegation_id:ev.delegation.id,content:VREME.test(turns.filter(x=>x.cine==='el').slice(-1)[0]?.text.slice(-160)||'')?(d.oras||orasDin(turns.filter(x=>x.cine==='el').slice(-1)[0]?.text||'')?'The weather reaches you by itself in a moment, or you already have it: say it in one easy sentence.':'You do not know where this person lives yet: ask simply „Tu în ce oraș stai?”.'):'You cannot look anything up here except the weather. Answer from what you know, naturally, or say in a few words that you cannot check it now.'}))}catch{}}
-      else if(/^session\.(input|output)_transcript\.delta$/.test(ev.type)){const el=ev.type.includes('input'),cine=el?'el':'ea',u=turns[turns.length-1];if(u?.cine===cine)u.text=(u.text+ev.delta).slice(-2000);else turns.push({cine,text:String(ev.delta)});curge(cine,ev.delta);if(el){{greuTxt=(greuTxt+ev.delta).slice(-240);const g=greutate(greuTxt);if(g){greuLa=Date.now();greuTxt='';if(g===2&&greuCat<2){greuCat=2;trimite('session.thinking.append',NOTA_PERICOL)}}}alLui=true;vorbaEl=(vorbaEl+ev.delta).slice(-400);clearTimeout(vorbaT);vorbaT=setTimeout(dupaVorba,350)}parerePrinde(cine);if(restul){if(el)restul();else setTimeout(()=>restul?.(),900)}try{W().spus(cine,ev.delta,ev.start_ms,ev.end_ms)}catch{}
+      else if(/^session\.(input|output)_transcript\.delta$/.test(ev.type)){const el=ev.type.includes('input'),cine=el?'el':'ea',u=turns[turns.length-1];if(u?.cine===cine)u.text=(u.text+ev.delta).slice(-2000);else turns.push({cine,text:String(ev.delta)});curge(cine,ev.delta);if(el){{greuTxt=(greuTxt+ev.delta).slice(-240);const g=greutate(greuTxt);if(g){greuLa=Date.now();greuTxt='';if(g===2&&greuCat<2){greuCat=2;trimite('session.thinking.append',MISCARI.pericol.text)}}}alLui=true;vorbaEl=(vorbaEl+ev.delta).slice(-400);clearTimeout(vorbaT);vorbaT=setTimeout(dupaVorba,350)}parerePrinde(cine);if(restul){if(el)restul();else setTimeout(()=>restul?.(),900)}try{W().spus(cine,ev.delta,ev.start_ms,ev.end_ms)}catch{}
         d.caiet={la:de,turns:turns.slice(-200)};inFir(de,'voce',turns);if(!d.me)d.me=aflaNumele(turns);tine()}
       else if(ev.type==='session.closed'&&pc===p)inchide()};
     p.onconnectionstatechange=()=>{if(['failed','closed'].includes(p.connectionState)&&pc===p)inchide('S-a rupt legătura. Mai apasă o dată.','er')};
