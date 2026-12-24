@@ -55,7 +55,7 @@ label{font-size:14px}#fi{display:none}[hidden]{display:none!important}input{disp
 self.PAUZA_=function(verifica){var z=$('pz');if(!z.hidden)return;z.querySelector('img').src=document.querySelector('#intro img').src;$('intro').hidden=true;z.hidden=false;clearInterval(c);c=setInterval(verifica,20000);$('pb').onclick=verifica};
 // VERSIUNEA (cerut 23.12, 12:40): pagina se înnoiește singură. Când intră omul, când se întoarce la ea, la 5 minute și după o convorbire întreabă
 // ce versiune e pe site (versiune.txt, fără memoria browserului); dacă e alta, o deschide pe loc. Niciodată cât vorbește sau scrie. Codul din link și ce știe despre om rămân.
-var V='b76f0610231c';
+var V='c8552f3efca9';
 function du(v){location.replace(location.pathname+'?v='+(v||Date.now().toString(36))+location.hash)}
 self.INNOIESTE_=function(){if(location.protocol==='file:'||(self.OCUPAT_&&OCUPAT_()))return;fetch('versiune.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=v.trim();if(!/^[a-z0-9]{6,20}$/.test(v)||v===V||(self.OCUPAT_&&OCUPAT_()))return;
   // încercată deja acum un minut (site-ul încă trimite varianta veche): nu ne învârtim în cerc
@@ -146,7 +146,7 @@ const CERUTE = /^(nu aduce vorba|cum [îi]i place)/i;
 const AI_LUI = /pisic|motan|c[âa]ine|c[ăa][țt]el|cheam[ăa]|se nume|(?<![\p{L}])(mam|tat|sor|frate|so[țt]|copil|fiic|fiul|prieten|iubit|coleg|bunic|v[ăa]r)/iu;
 const MEREU = /(?<![\p{L}])(ziua (lui|ei|de na)|n[ăa]scut|anivers|locuie|st[ăa] [îi]n |s-a mutat|lucreaz|job|serviciu|patron|firm[ăa]|alergi|nefum[ăa]tor|fuma)/iu;
 const cerut = (m) => CERUTE.test(m.text) || cuNumaratoare(m.text) !== m.text;
-// CE POATE ÎNTREBA EA DIN TRECUT (24.12, 06:31: „reguli generale, nu subiecte închise punctual”). Implicit, tot ce s-a vorbit e încheiat.
+// CE POATE ÎNTREBA EA DIN TRECUT (24.12, 06:31: „reguli generale, nu subiecte închise punctual”). Nimic nu se uită: când ce spune omul ACUM seamănă cu ceva de atunci, poate face legătura (06:38, exemplul lui cu omleta). Fără legătură, nu întreabă de lucruri vechi.
 // Ea poate aduce doar ce a notat rezumatul ca rămas deschis, cu ora de la care are rost: „De întrebat după 25.12.2026 21:00: cum a fost la film”.
 // Un singur lucru pe convorbire; după o convorbire adevărată (4 replici ale lui) notița dispare, întrebată sau nu. Nimic nu depinde de subiect sau de om.
 const DESCHIS = /^de [îi]ntrebat dup[ăa] (\d{1,2})\.(\d{1,2})\.(\d{4})(?:,? (\d{1,2}):(\d\d))?\s*:\s*(.+)$/i;
@@ -218,7 +218,7 @@ function salutul(me, ultima = 0, acum = Date.now(), zar = Math.random) {
 // Când aduce EA vorba de ce ați vorbit înainte: doar ce e notat ca rămas deschis (deIntrebat), o singură dată. Sub o oră: nimic, abia ați vorbit.
 function reluare(ultima, acum = Date.now(), intrebare = null) {
   const x = acum - ultima >= ORA && intrebare?.text.match(DESCHIS)?.[6];
-  return `Everything in there is settled as far as you are concerned: you know it, but you don't open with it, don't recite it, and never ask how any of it is going, went or ended.${x ? ` There is exactly one exception, because its time has passed and you don't know yet how it went: ${x}. You may ask about it once, simply, in a quiet moment and not in your first words. If he already told you, or doesn't take it up, let it go for good.` : ''} If he brings something up himself, you know it and go on from there.`;
+  return `You remember all of it. When what he says now resembles or continues something in there, say the link once, in a few words, if it gives him something; without such a link you leave it in peace: you don't open with it, don't recite it, and never ask how any of it is going, went or ended.${x ? ` There is exactly one exception, because its time has passed and you don't know yet how it went: ${x}. You may ask about it once, simply, in a quiet moment and not in your first words. If he already told you, or doesn't take it up, let it go for good.` : ''} If he brings something up himself, you know it and go on from there.`;
 }
 
 // CHATUL SCRIS: **cuvintele** îngroșate din răspunsul ei; cât curge textul, steluțele rămase deschise nu se văd
