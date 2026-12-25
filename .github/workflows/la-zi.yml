@@ -1,0 +1,24 @@
+name: Pagina la zi
+# Ia singură ultima pagină făcută la fiecare actualizare a aplicației (scripts/publica.mjs din buddy-app o pune mereu la aceeași adresă).
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: la-zi, cancel-in-progress: false }
+jobs:
+  la-zi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ia pagina și verific-o
+        run: |
+          curl -fsS --retry 3 -o /tmp/p.html "https://zznglhkldxrbaqzjjgyi.supabase.co/storage/v1/object/public/actualizari/pagina-pentru-prieteni-curenta.txt?v=$(date +%s)"
+          V=$(grep -oE "var V='[a-f0-9]{12}'" /tmp/p.html | head -1 | grep -oE "[a-f0-9]{12}")
+          test -n "$V" && test $(stat -c %s /tmp/p.html) -gt 1000000 && tail -c 200 /tmp/p.html | grep -q "</html>"
+          cp /tmp/p.html index.html; printf %s "$V" > versiune.txt
+          git diff --quiet && { echo "deja la zi: $V"; exit 0; }
+          git config user.name Alina; git config user.email noreply@github.com
+          git commit -qam "Pagina $V" && git push
