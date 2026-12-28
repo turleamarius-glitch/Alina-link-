@@ -55,7 +55,7 @@ label{font-size:14px}#fi{display:none}[hidden]{display:none!important}input{disp
 self.PAUZA_=function(verifica){var z=$('pz');if(!z.hidden)return;z.querySelector('img').src=document.querySelector('#intro img').src;$('intro').hidden=true;z.hidden=false;clearInterval(c);c=setInterval(verifica,20000);$('pb').onclick=verifica};
 // VERSIUNEA (cerut 23.12, 12:40): pagina se înnoiește singură. Când intră omul, când se întoarce la ea, la 5 minute și după o convorbire întreabă
 // ce versiune e pe site (versiune.txt, fără memoria browserului); dacă e alta, o deschide pe loc. Niciodată cât vorbește sau scrie. Codul din link și ce știe despre om rămân.
-var V='87d90afc9cd4';self.V_=V;
+var V='029ebd40c1e3';self.V_=V;
 function du(v){location.replace(location.pathname+'?v='+(v||Date.now().toString(36))+location.hash)}
 self.INNOIESTE_=function(){if(location.protocol==='file:'||(self.OCUPAT_&&OCUPAT_()))return;fetch('versiune.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=v.trim();if(!/^[a-z0-9]{6,20}$/.test(v)||v===V||(self.OCUPAT_&&OCUPAT_()))return;
   // încercată deja acum un minut (site-ul încă trimite varianta veche): nu ne învârtim în cerc
@@ -464,6 +464,8 @@ const fr=document.createElement('iframe');fr.id='fr';fr.title='';fr.setAttribute
 const W=()=>av.contentWindow;
 function aseaza(){const e=$('loc').clientWidth,h=$('loc').clientHeight,w=Math.round(e*1.16),s=Math.max(Math.min(58,h*.1),(h-w*1.25)*.8);Object.assign(av.style,{width:w+'px',height:w*1.25+'px',left:(e-w)/2+'px',top:s+'px'});try{W().capat=Math.min(1,(h-s)/(w*1.25));W().marg=(1-e/w)/2;W().suvitaIntreaga=true}catch{}try{fr.contentWindow.loc($('loc').offsetTop+s,w)}catch{}}
 av.addEventListener('load',aseaza);
+// LIMBA, DOAR PE LINK (28.12, 18:43, „da” după poză): vârful umplea locul dintre buze și părea scos afară. Se trage înapoi și în umbră doar cât se desenează; în aplicație rămâne cum e. Cât de sus vârful, cât de ridicată, cât de luminată
+const LIMBA=[.4,.7,.8];av.addEventListener('load',()=>{try{W().eval(`if(!window.limbaLink){window.limbaLink=1;const o=Gura4.deseneaza,k=${JSON.stringify(LIMBA)};Gura4.deseneaza=(...a)=>{const s=Gura4.st,v=[s.t,s.lh,s.ll];s.t*=k[0];s.lh*=k[1];s.ll*=k[2];try{return o(...a)}finally{[s.t,s.lh,s.ll]=v}}}`)}catch(e){console.warn('limba',e)}});
 // fără placă grafică fața animată nu se poate desena: rămâne poza ei, nu un loc gol (23.12, 11:35)
 setTimeout(()=>{let f=null;const vezi=()=>{let ok=false;try{ok=!!W().gata&&!W().eroare}catch{}if(ok){f?.remove();f=null;return}if(!f){f=document.createElement('img');f.src=document.querySelector('#intro img').src;f.alt='Alina';f.style.cssText=av.style.cssText+';position:absolute;object-fit:contain;-webkit-mask-image:linear-gradient(#000 55%,transparent 88%);mask-image:linear-gradient(#000 55%,transparent 88%);pointer-events:none';$('loc').append(f)}setTimeout(vezi,1500)};vezi()},2500);
 // ---- firele de pe margini: aceleași formule ca în aplicație (src/unduire.js)
