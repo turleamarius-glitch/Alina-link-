@@ -55,7 +55,7 @@ label{font-size:14px}#fi{display:none}[hidden]{display:none!important}input{disp
 self.PAUZA_=function(verifica){var z=$('pz');if(!z.hidden)return;z.querySelector('img').src=document.querySelector('#intro img').src;$('intro').hidden=true;z.hidden=false;clearInterval(c);c=setInterval(verifica,20000);$('pb').onclick=verifica};
 // VERSIUNEA (cerut 23.12, 12:40): pagina se înnoiește singură. Când intră omul, când se întoarce la ea, la 5 minute și după o convorbire întreabă
 // ce versiune e pe site (versiune.txt, fără memoria browserului); dacă e alta, o deschide pe loc. Niciodată cât vorbește sau scrie. Codul din link și ce știe despre om rămân.
-var V='c44af828b2ae';
+var V='d85cdf6b7e85';
 function du(v){location.replace(location.pathname+'?v='+(v||Date.now().toString(36))+location.hash)}
 self.INNOIESTE_=function(){if(location.protocol==='file:'||(self.OCUPAT_&&OCUPAT_()))return;fetch('versiune.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=v.trim();if(!/^[a-z0-9]{6,20}$/.test(v)||v===V||(self.OCUPAT_&&OCUPAT_()))return;
   // încercată deja acum un minut (site-ul încă trimite varianta veche): nu ne învârtim în cerc
@@ -471,8 +471,11 @@ const parti=[['mr','ea'],['ml','el']].map(([i,c])=>{const g=$(i),im=POZE[c].map(
 const itp=(T,z)=>{z*=144;const q=Math.min(143,z|0);return T[q]+(T[q+1]-T[q])*(z-q)};
 const pEa={},pEl={};let pas=-1,nEa=0,nEl=0,anEa,anEl,cadruLa=0;const B=new Float32Array(4096),rms=a=>{if(!a)return 0;a.getFloatTimeDomainData(B);let s=0;for(let i=a.fftSize-1024;i<a.fftSize;i++)s+=B[i]*B[i];return Math.sqrt(s/1024)};
 // SUNETUL EI, pentru buze (23.12, 15:01): la fiecare cadru, bucățile de 20 ms care au trecut de la ultimul, fără goluri (scripts/buze.js)
+// 28.12 (el, pe link: „gura se deschide foarte puțin”): de pe 25.12 fața aștepta 5 cifre pe bucată și sunetul însuși, pentru urechea nouă (ureche2.js), iar pagina trimitea tot 3 cifre, deci gura citea greșit vocea.
+// sunetul subțiat la 16.000 pe secundă, un semn pe eșantion, ca în src/sunet-cifre.js; nu pleacă din telefon
+function semne16(P,de,l){let s='';for(let j=0;j<320;j++){const a=de+Math.floor(j*l/320),b=Math.max(a+1,de+Math.floor((j+1)*l/320));let x=0;for(let i=a;i<b;i++)x+=P[i];s+=String.fromCharCode(16384+Math.max(-4095,Math.min(4095,Math.round(x/(b-a)*4095))))}return s}
 let bzE=null,bzN=0,bzA=null,bzT=0;function buzele(){const z=W().BUZE_;if(!anEa||!z||!ax)return;const r=ax.sampleRate,l=Math.round(r*.02);if(bzA!==anEa){bzA=anEa;bzE=z.ureche(r);bzN=0;bzT=ax.currentTime}
- let k=Math.floor((ax.currentTime-bzT)/.02);if(k<1)return;const m=Math.floor(4096/l);if(k>m){const s=k-m;bzN+=s;bzT+=s*.02;k=m}anEa.getFloatTimeDomainData(B);const R=[];for(let i=k;i>0;i--){const q=z.cifre(...bzE(B,4096-i*l,4096-(i-1)*l));R.push(q.db,q.h,q.b)}W().sunet(bzN,R);bzN+=k;bzT+=k*.02}
+ let k=Math.floor((ax.currentTime-bzT)/.02);if(k<1)return;const m=Math.floor(4096/l);if(k>m){const s=k-m;bzN+=s;bzT+=s*.02;k=m}anEa.getFloatTimeDomainData(B);const R=[];let S='';for(let i=k;i>0;i--){const q=z.cifre(...bzE(B,4096-i*l,4096-(i-1)*l));R.push(q.db,q.h,q.b,q.g,q.p);S+=semne16(B,4096-i*l,l)}W().sunet(bzN,R,S);bzN+=k;bzT+=k*.02}
 function cadru(n){requestAnimationFrame(cadru);const dt=Math.min(100,n-cadruLa);cadruLa=n;const F=self.PROBA_?.fals,on=legat||F;if(on&&!F)try{buzele()}catch{}const Z=n/PAS;if((Z|0)!==pas){pas=Z|0;nEa=F?F(n)[0]:legat?rms(anEa)*1.8:0;nEl=F?F(n)[1]:legat?rms(anEl)*2.5:0;const vb=nEa>.012;
   try{W().voce(Math.min(1,nEa*2.5),nEa*2.5>.03)}catch{}if(vb||nEl>.03)vorbaLa=Date.now();if(firele)try{fr.contentWindow.niv(on?pulsul(pEa,nEa,.012,.02,60):0,on&&!vb?pulsul(pEl,nEl,.014,.03,60):0,!!on)}catch{}
   parti.forEach((x,k)=>{const v=x.n=!on?0:k?(vb?0:raport(x.v,nEl,.014,.05)):raport(x.v,nEa,.012,.02);x.o=[...x.p.map(z=>z.x),x.a.x];x.p.forEach((z,k)=>arc(z,v,...VOCI[k]));arc(x.a,!on?0:v?1:STINS,7,3.6)})}
