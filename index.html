@@ -55,7 +55,7 @@ label{font-size:14px}#fi{display:none}[hidden]{display:none!important}input{disp
 self.PAUZA_=function(verifica){var z=$('pz');if(!z.hidden)return;z.querySelector('img').src=document.querySelector('#intro img').src;$('intro').hidden=true;z.hidden=false;clearInterval(c);c=setInterval(verifica,20000);$('pb').onclick=verifica};
 // VERSIUNEA (cerut 23.12, 12:40): pagina se înnoiește singură. Când intră omul, când se întoarce la ea, la 5 minute și după o convorbire întreabă
 // ce versiune e pe site (versiune.txt, fără memoria browserului); dacă e alta, o deschide pe loc. Niciodată cât vorbește sau scrie. Codul din link și ce știe despre om rămân.
-var V='af7dc43ac436';self.V_=V;
+var V='87d90afc9cd4';self.V_=V;
 function du(v){location.replace(location.pathname+'?v='+(v||Date.now().toString(36))+location.hash)}
 self.INNOIESTE_=function(){if(location.protocol==='file:'||(self.OCUPAT_&&OCUPAT_()))return;fetch('versiune.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=v.trim();if(!/^[a-z0-9]{6,20}$/.test(v)||v===V||(self.OCUPAT_&&OCUPAT_()))return;
   // încercată deja acum un minut (site-ul încă trimite varianta veche): nu ne învârtim în cerc
@@ -477,6 +477,10 @@ function semne16(P,de,l){let s='';for(let j=0;j<320;j++){const a=de+Math.floor(j
 // 28.12, 17:40: bucățile se tăiau de la „acum” înapoi, nu de unde rămăseserăm: se suprapuneau sau lăsau goluri de până la 17 ms, iar urechea auzea altă literă în 13–26% din cazuri. z0 = capătul ultimei bucăți întregi
 // CA ÎN APLICAȚIE (28.12, cu „da” pe card): fața la 720 de puncte (maiFluid) și paza sunetului din src/openai.js: două măsurători la 5 s cu sunet cârpit sau lungit = fața se desenează mai rar, până vin patru curate.
 // De pe telefonul lui Marius (direct) pleacă la sfârșit doar cifre despre sunet și imagine, fără vorbe: funcția cifre, live_jurnal tip „link”
+// REZERVA DE SUNET (28.12, cu „da” pe card): pachetele vin uneori cu goluri de 100–270 ms, iar browserul ține de obicei doar ~35–55 ms de sunet pus deoparte, deci vocea se cârpea. Cerem ~180 ms; ea răspunde cu atât mai târziu. Înapoi: REZERVA=0
+const REZERVA=180,rezerva=r=>{if(!REZERVA||!r)return;try{if('jitterBufferTarget'in r)r.jitterBufferTarget=REZERVA;else if('playoutDelayHint'in r)r.playoutDelayHint=REZERVA/1000}catch{}};
+// POTRIVIREA (28.12, 18:34): alegerea lui din aplicație („la mijloc”, +60 ms, 27.12, 12:07; pref.potrivire) nu ajunsese pe link, deci aici gura o lua înaintea vocii
+const POTRIVIRE=60;
 let cf={sar:0};const cfNou=()=>{cf={sar:0,la:Date.now(),t:null,rele:0,bune:0,usor:false,r:[],f:[],n:0,lung:0,u:0}};
 const fataCif=()=>{try{return W().eval('({g3:gura3,g2:gura2,er:String(window.eroare||window.eroare2||""),w:cv.width,css:cv.clientWidth,gol:Gura4.st.gol,lat:Gura4.st.lat,lh:Gura4.st.lh,ll:Gura4.st.ll,lu:aer.lucru||0,K:aer.K,K0:aer.K0,vt:[...Gura4.VT],dl:window.DINTI_LAT??null})')}catch{return null}};
 async function paza(p){if(p!==pc||!legat)return;try{let q=null;(await p.getStats()).forEach(r=>{if(r.type==='inbound-rtp'&&r.kind==='audio')q=r});if(!q||p!==pc)return;const ms=x=>Math.round((x||0)/48),y={c:q.concealedSamples||0,l:q.insertedSamplesForDeceleration||0,s:q.removedSamplesForAcceleration||0,d:q.jitterBufferDelay||0,e:q.jitterBufferEmittedCount||0},t=cf.t||{c:0,l:0,s:0,d:0,e:0},s=Math.round((Date.now()-cf.la)/1000);
@@ -547,10 +551,11 @@ async function rezuma(){const c=d.caiet;if(!c)return;if(c.turns.filter(x=>x.cine
   try{const j=await cere('rezumat',{turns:c.turns.slice(-120),note:d.mem.map(m=>m.text),me:d.me,cand:`${ora(c.la)}, ${new Date(c.la).getFullYear()}`});d.intrebari=intrebarile(d.intrebari,c.turns,c.la);d.mem=tineMinte(dupaConvorbire(d.mem,c.la,c.turns),j.note.map(notaCurata),j.uita);const nou_=[...d.disc.filter(x=>x.la!==c.la),{la:c.la,rezumat:j.rezumat}];d.arh=[...new Map([...(d.arh||[]),...nou_].map(x=>[x.la,x])).values()].sort((x,y)=>x.la-y.la);d.disc=nou_.slice(-12);if(d.caiet?.la===c.la)d.caiet=null;tine()}catch(e){if(e.stare===403||e.stare===413){d.caiet=null;tine()}}}
 // PĂREREA (cerut 23.12, 09:26): după ~2 minute și jumătate, o dată la 5 zile, Alina întreabă cum i se pare. Pleacă doar ce a zis omul că poate pleca („da” verificat pe server), pe loc,
 // ca să nu se piardă dacă închide pagina. Ce a plecat se vede în meniu.
-let parereCeas=null,parereDe=0,parereN=0,parereMerge=false,parereCerut=false,direct=false; // direct = telefonul lui Marius: la sfârșit, tot ce a zis despre aplicație pleacă singur (invitat: pareri_directe)
+// de pe telefonul lui Marius, o problemă spusă din nou în altă convorbire ajunge iar (28.12, 18:28: se sărea peste ce mai spusese); la prieteni rămâne ca înainte
+let spuseAcum=[];let parereCeas=null,parereDe=0,parereN=0,parereMerge=false,parereCerut=false,direct=false; // direct = telefonul lui Marius: la sfârșit, tot ce a zis despre aplicație pleacă singur (invitat: pareri_directe)
 function parerePrinde(cine){if(cine==='ea'&&!parereDe&&/Marius/i.test(turns[turns.length-1]?.text||''))parereDe=turns.length;if(!parereDe)return;if(turns.length>parereDe&&!parereCeas)parereCeas=setTimeout(trimiteParerea,12000)}
 async function trimiteParerea(){clearTimeout(parereCeas);parereCeas=null;if(direct&&!pc&&turns.length>1){parereDe=1;parereN=0}if(!parereDe||parereMerge||parereN>=5||turns.length<=parereDe)return;parereMerge=true;parereN++;
-  try{const j=await cere('parere',{turns:turns.slice(-80),me:d.me,trimise:d.spuse});if(j.pareri?.length){d.spuse=[...d.spuse,...j.pareri].slice(-20);parereDe=0;tine()}}catch{}finally{parereMerge=false}}
+  try{const j=await cere('parere',{turns:turns.slice(-80),me:d.me,trimise:direct?spuseAcum:d.spuse});if(j.pareri?.length){d.spuse=[...d.spuse,...j.pareri].slice(-20);spuseAcum=[...spuseAcum,...j.pareri].slice(-20);parereDe=0;tine()}}catch{}finally{parereMerge=false}}
 const min=s=>s>=90?`${Math.round(s/60)} minute`:s>0?'un minut':'0 minute';
 function inchide(text='În pauză',fel=''){clearInterval(ceas);const era=!!pc;try{dc?.readyState==='open'&&dc.send(JSON.stringify({type:'session.close'}))}catch{}
   mic?.getTracks().forEach(t=>t.stop());const p=pc;pc=dc=mic=null;legat=false;anEa=anEl=null;if(era){trimiteParerea();trimiteCifre()}clearTimeout(spusT);setTimeout(()=>p?.close(),300);$('mi').classList.remove('on');$('mi').setAttribute('aria-label','Vorbește');stare(text,fel);
@@ -597,7 +602,7 @@ const salveaza=()=>{const v=d.scrise;d.scrise=v.map(({mica,...x})=>x);tine();d.s
 async function raspunde(){scrie=true;poate();const e=bula({cine:'ea',text:'scrie…'});$('ls').append(e);$('ls').scrollTop=1e9;
   try{const j=await(await cereS({actiune:'chat',me:d.me,memorie:memorie(),acte:d.acte,mesaje:d.scrise.slice(-30).map(caText)})).json();const m={cine:'ea',text:j.text};d.scrise.push(m);noi.push(m);if(!d.me)d.me=aflaNumele(noi.map(caText));inFir(deLa,'scris',noi.map(caText));salveaza();
     for(let i=0;i<m.text.length&&!$('sc').hidden;i+=Math.max(2,Math.ceil((m.text.length-i)/40))){e.replaceChildren(...bula({cine:'ea',text:m.text.slice(0,i)}).childNodes);$('ls').scrollTop=1e9;await new Promise(z=>setTimeout(z,24))}e.replaceChildren(...bula(m).childNodes);
-    if(noi.some(x=>x.cine==='ea'&&/Marius/.test(x.text)))cere('parere',{turns:noi.map(caText),me:d.me,trimise:d.spuse}).then(j=>{if(j.pareri?.length){d.spuse=[...d.spuse,...j.pareri].slice(-20);tine()}}).catch(()=>{})}
+    if(noi.some(x=>x.cine==='ea'&&/Marius/.test(x.text)))cere('parere',{turns:noi.map(caText),me:d.me,trimise:direct?spuseAcum:d.spuse}).then(j=>{if(j.pareri?.length){d.spuse=[...d.spuse,...j.pareri].slice(-20);spuseAcum=[...spuseAcum,...j.pareri].slice(-20);tine()}}).catch(()=>{})}
   catch(x){e.className='ms ea er';e.textContent=`${spusE(x)} `;const b=document.createElement('u');b.textContent='Încearcă din nou';b.onclick=()=>{if(!scrie){e.remove();raspunde()}};e.append(b)}finally{scrie=false;poate();$('ls').scrollTop=1e9}}
 $('tr').onclick=trimiteScris;document.querySelector('.cap').style.backgroundImage=`url(${document.querySelector('.foaie img.p').src})`;
 $('bs').onclick=()=>{if(pc)inchide();$('sc').hidden=false;deseneaza()};
@@ -612,11 +617,11 @@ async function deschide(){if(pc||seLeaga)return;if(!navigator.mediaDevices?.getU
     // SUNĂ TELEFONUL (cerut 23.12, 09:31): apelul ia microfonul; ea tace imediat, iar după 2 s se închide, ca să nu vorbească peste apel și să nu ardă minute
     $('su').muted=false;rezuma();
     const p=pc=new RTCPeerConnection();mic.getTracks().forEach(t=>p.addTrack(t,mic));const an=s=>{const x=ax.createAnalyser();x.fftSize=s===mic?1024:8192;ax.createMediaStreamSource(s).connect(x);return x};anEl=an(mic);
-    p.ontrack=e=>{const s=e.streams[0]||new MediaStream([e.track]);a.srcObject=s;a.play().catch(()=>{stare('Atinge ecranul ca să mă auzi.','on');addEventListener('pointerdown',()=>{a.play();stare('Online','on')},{once:true})});try{anEa=an(s)}catch{}};
-    const c=dc=p.createDataChannel('oai-events');turns=[];de=Date.now();anunt=false;greuLa=greuCat=0;greuTxt='';vremeLa='';orasT=0;clearTimeout(parereCeas);parereCeas=null;parereDe=parereN=0;parereCerut=direct||Date.now()-d.parereLa<5*86400e3;
+    p.ontrack=e=>{rezerva(e.receiver);const s=e.streams[0]||new MediaStream([e.track]);a.srcObject=s;a.play().catch(()=>{stare('Atinge ecranul ca să mă auzi.','on');addEventListener('pointerdown',()=>{a.play();stare('Online','on')},{once:true})});try{anEa=an(s)}catch{}};
+    const c=dc=p.createDataChannel('oai-events');turns=[];de=Date.now();anunt=false;greuLa=greuCat=0;greuTxt='';vremeLa='';orasT=0;clearTimeout(parereCeas);parereCeas=null;parereDe=parereN=0;spuseAcum=[];parereCerut=direct||Date.now()-d.parereLa<5*86400e3;
     const mem=memorie(),sal=salutul(d.me,d.ultim||0);let restul=null;
     c.onmessage=m=>{let ev;try{ev=JSON.parse(m.data)}catch{return}
-      if(ev.type==='session.started'){legat=true;vorbaLa=Date.now();stare('Online','on');cfNou();try{W().maiFluid(true);W().usureaza(false);W().nou();W().intarziere=35}catch{}
+      if(ev.type==='session.started'){legat=true;vorbaLa=Date.now();stare('Online','on');cfNou();try{W().maiFluid(true);W().usureaza(false);W().nou();W().intarziere=35+POTRIVIRE}catch{}
         // salutul pleacă primul, restul imediat ce a început să vorbească (la fel ca în aplicație: 23.12, 14:29)
         restul=()=>{restul=null;if(pc!==p)return;{const a=d.acte.find(x=>!x.vazut&&Date.now()-x.la<864e5);if(a){a.vazut=1;tine();gandAct(a)}}trimite('session.thinking.append',MISCARI.ton.text);};
         if(sal.iar&&!sal.text)trimite('session.thinking.append','This person stepped away for a few minutes and is back: it is still the same conversation. I say nothing at all, no greeting: I wait for them to speak first, however long that takes, and then go on naturally from where we were.');else trimite('session.commentary.append',sal.iar?`Your friend calls you again, not long after your last talk. Say only „${sal.text}”, then wait for them to talk.`:d.disc.length||d.mem.length||d.fir?.length?`Your friend is calling. Pick up and say only „${sal.text}”, then wait for them to talk.`:d.me?`This is your very first talk with ${d.me}. Pick up warmly: „Hei, ${d.me}! Eu sunt Alina.” and one short, light sentence that you are glad to meet, then wait for them to talk.`:'You have never met this person and you do not know the name. Pick up warmly and say only: „Hei! Eu sunt Alina. Cu cine fac cunoștință?” Then wait for the answer.');if(sal.iar&&!sal.text)restul();else setTimeout(()=>restul?.(),4000)}
@@ -657,7 +662,7 @@ tineTreaz();document.addEventListener('visibilitychange',tineTreaz);document.add
 let ascuns=null,zero=null;document.addEventListener('visibilitychange',()=>{clearTimeout(ascuns);clearInterval(zero);if(!document.hidden)return;ascuns=setTimeout(()=>pc&&inchide(),60000);
   // pe Android, în timpul unui apel, pagina primește liniște deplină (zero curat): după ~4 s se închide
   let z=0;zero=setInterval(()=>{if(!pc||Date.now()-alegeLa<90000||!anEl||ax?.state!=='running'){z=0;return}z=rms(anEl)===0?z+1:0;if(z>=4){clearInterval(zero);inchide('Te-a sunat cineva? Apasă și continuăm.')}},1000)});
-addEventListener('pagehide',()=>{if(pc){trimiteCifre();d.ultim=Date.now();tine();navigator.sendBeacon(URL_,JSON.stringify({actiune:'gata',cod:COD,aparat:d.aparat}));if(direct&&turns.length>1)navigator.sendBeacon(URL_,JSON.stringify({actiune:'parere',cod:COD,aparat:d.aparat,me:d.me,turns:turns.slice(-80),trimise:d.spuse}))}});
+addEventListener('pagehide',()=>{if(pc){trimiteCifre();d.ultim=Date.now();tine();navigator.sendBeacon(URL_,JSON.stringify({actiune:'gata',cod:COD,aparat:d.aparat}));if(direct&&turns.length>1)navigator.sendBeacon(URL_,JSON.stringify({actiune:'parere',cod:COD,aparat:d.aparat,me:d.me,turns:turns.slice(-80),trimise:direct?spuseAcum:d.spuse}))}});
 addEventListener('resize',aseaza);aseaza();requestAnimationFrame(cadru);
 if(!COD){stare('Linkul s-a deschis fără cod. Apasă-l din nou, întreg.','er');$('mi').disabled=true}
 else cere('stare').then(async x=>{ramas=x.ramas;direct=!!x.direct;if(!d.ok){$('nu').value=d.me||x.nume||'';$('nu').hidden=$('nl').hidden=!!x.comun;$('intro').hidden=false;return}if(ramas<20)return stare(spune({message:'timp'}));
