@@ -55,7 +55,7 @@ label{font-size:14px}#fi{display:none}[hidden]{display:none!important}input{disp
 self.PAUZA_=function(verifica){var z=$('pz');if(!z.hidden)return;z.querySelector('img').src=document.querySelector('#intro img').src;$('intro').hidden=true;z.hidden=false;clearInterval(c);c=setInterval(verifica,20000);$('pb').onclick=verifica};
 // VERSIUNEA (cerut 23.12, 12:40): pagina se înnoiește singură. Când intră omul, când se întoarce la ea, la 5 minute și după o convorbire întreabă
 // ce versiune e pe site (versiune.txt, fără memoria browserului); dacă e alta, o deschide pe loc. Niciodată cât vorbește sau scrie. Codul din link și ce știe despre om rămân.
-var V='eb7009f8e322';self.V_=V;
+var V='511a2f4614bc';self.V_=V;
 function du(v){location.replace(location.pathname+'?v='+(v||Date.now().toString(36))+location.hash)}
 self.INNOIESTE_=function(){if(location.protocol==='file:'||(self.OCUPAT_&&OCUPAT_()))return;fetch('versiune.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=v.trim();if(!/^[a-z0-9]{6,20}$/.test(v)||v===V||(self.OCUPAT_&&OCUPAT_()))return;
   // încercată deja acum un minut (site-ul încă trimite varianta veche): nu ne învârtim în cerc
@@ -97,23 +97,36 @@ const oraLocala = (t) => { const d = new Date(t); return `${ziua(d)} ${String(d.
 
 // CĂUTAREA ÎN AMINTIRI (22.12: „ții minte că am vorbit de Maria?” → primea ultimele discuții, nu pe cele despre Maria, și inventa de câte ori).
 // arh: [{ la, rezumat }], toate convorbirile, fără limită.
-const simplu = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// ȚINUTE MINTE (29.12, 21:39: Alina răspundea după 8–11 secunde): la fiecare pornire, fiecare nume se căuta în fiecare rezumat, curățat din nou de fiecare dată,
+// adică zeci de mii de curățări. Acum fiecare text se curăță o singură dată, iar căutarea grea se face doar unde numele chiar apare.
+const tinut = (f, max = 6000) => { const m = new Map(); return (x) => { const k = String(x); let r = m.get(k); if (r === undefined) { r = f(k); if (m.size >= max) m.clear(); m.set(k, r); } return r; }; };
+const simplu = tinut((x) => { const y = x.toLowerCase(); return /[^\x00-\x7f]/.test(y) ? y.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : y; });
 const scapa = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // numele cu terminațiile lor: Maria, Mariei (dar nu Marius); Andrei, Andreiului
-const caNume = (n) => { const x = simplu(n); return new RegExp(`(?<![a-z])${x.endsWith('a') ? `${scapa(x.slice(0, -1))}(a|ei|ai|o|e)` : `${scapa(x)}(u?lui|ul)?`}(?![a-z])`); };
+const caNume = tinut((n) => { const x = simplu(n); return new RegExp(`(?<![a-z])${x.endsWith('a') ? `${scapa(x.slice(0, -1))}(a|ei|ai|o|e)` : `${scapa(x)}(u?lui|ul)?`}(?![a-z])`); });
+// convorbirile în care apare numele: întâi rădăcina, căutată simplu, apoi forma întreagă
+const cuNumele = (arh, n) => { const x = simplu(n), rad = x.endsWith('a') ? x.slice(0, -1) : x, q = caNume(n); return arh.filter((a) => { const s = simplu(a.rezumat); return s.includes(rad) && q.test(s); }); };
 // numele proprii din rezumate: cuvinte cu literă mare care apar măcar o dată în mijlocul propoziției
+const numeleDin = tinut((t) => { // [[numele curățat, numele]] dintr-un singur text
+  const out = [];
+  for (const m of t.matchAll(/(?<=[a-zăâîșț,;:„"] ?[„"]?)(?<![A-Za-zĂÂÎȘȚăâîșț])[A-ZĂÂÎȘȚ][a-zăâîșț]{2,}/g)) {
+    let n = m[0]; if (/[^e]ei$/.test(n) && !/^(Andrei|Matei|Sergei|Alexei)$/.test(n)) n = `${n.slice(0, -2)}a`; // Mariei → Maria
+    out.push([simplu(n), n]);
+  }
+  return out;
+});
 function numeDin(arh, fara = []) {
   const nu = new Set(fara.filter(Boolean).map(simplu)); const out = new Map();
-  for (const a of arh) for (const m of String(a.rezumat).matchAll(/(?<=[a-zăâîșț,;:„"] ?[„"]?)(?<![A-Za-zĂÂÎȘȚăâîșț])[A-ZĂÂÎȘȚ][a-zăâîșț]{2,}/g)) {
-    let n = m[0]; if (/[^e]ei$/.test(n) && !/^(Andrei|Matei|Sergei|Alexei)$/.test(n)) n = `${n.slice(0, -2)}a`; // Mariei → Maria
-    const k = simplu(n); if (!nu.has(k) && !nu.has(k.replace(/(u?lui|ul)$/, '')) && !out.has(k)) out.set(k, n);
+  for (const a of arh) for (const [k, n] of numeleDin(a.rezumat)) {
+    if (!nu.has(k) && !nu.has(k.replace(/(u?lui|ul)$/, '')) && !out.has(k)) out.set(k, n);
   }
   return [...out.values()];
 }
-const zi = (la) => new Date(la).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' });
+const LUNI = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
+const zi = (la) => { const d = new Date(la); return `${d.getDate()} ${LUNI[d.getMonth()]}`; }; // „29 decembrie”; scris de noi: cerut telefonului, costă de fiecare dată
 // lista scurtă pentru începutul convorbirii: „Maria: 21 decembrie, 22 decembrie”
 function candDespre(arh, fara = [], max = 500) {
-  const linii = numeDin(arh, fara).map((n) => { const r = caNume(n); const cu = arh.filter((a) => r.test(simplu(a.rezumat))); return { n, ultim: Math.max(...cu.map((a) => a.la)), zile: [...new Set(cu.map((a) => zi(a.la)))].slice(-6) }; })
+  const linii = numeDin(arh, fara).map((n) => { const cu = cuNumele(arh, n); return { n, ultim: Math.max(...cu.map((a) => a.la)), zile: [...new Set(cu.map((a) => zi(a.la)))].slice(-6) }; })
     .sort((a, b) => b.ultim - a.ultim).map((x) => `- ${x.n}: ${x.zile.join(', ')}`);
   let t = ''; for (const l of linii) { if (t.length + l.length > max) break; t += `${t ? '\n' : ''}${l}`; }
   return t;
@@ -189,26 +202,50 @@ function incap(mem, acum = Date.now(), max = 5000) {
 }
 // ai lui, spuși fără nume: „mama”, „soră-mea”, „bunicul” cântăresc cât un nume
 const AI_CASEI = [/(?<![a-z])(mam(a|ei|ica|ico)|maica)(?![a-z])/, /(?<![a-z])(tat(a|al|alui|ei|i)|taic)(?![a-z])/, /(?<![a-z])sor(a|ei|ii)(?![a-z])/, /(?<![a-z])frat(e|ele|elui)(?![a-z])/, /(?<![a-z])(sotia|sotiei|nevasta|nevestei)(?![a-z])/, /(?<![a-z])(sotul|sotului|barbatul)(?![a-z])/, /(?<![a-z])bunic(a|ii|ul|ului|a-?mea)(?![a-z])/, /(?<![a-z])(fiul|fiului|baiatul meu)(?![a-z])/, /(?<![a-z])(fiica|fiicei|fata mea|fetei mele)(?![a-z])/];
+// TIMPUL (29.12, 19:14: „noțiunea timpului foarte clară, este imperativ”). Zilele se numără după calendar, nu din 24 în 24 de ore: împărțite la 24, unele „acum 2 zile” ieșeau „acum 3”.
+const miez = (t) => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; };
+const zileIntre = (la, acum = Date.now()) => miez(acum) - miez(la);
+// ce e valabil mereu (ai lui, casa, ce a cerut) față de ce a fost într-o zi și se poate schimba
+// doar ce a cerut el, ce e despre ea și ce a socotit rezumatul că ține ani; „prietena lui e supărată” vorbește de un om apropiat, dar ține o zi
+const stabila = (m) => m.fel === 'esential' || cerut(m) || /^eu \(/i.test(m.text);
+// Notița veche despre cineva de care ați vorbit între timp: nu se șterge, primește ziua veștii mai noi. Întoarce Map(text → la)
+function depasite(mem, arh, fara = []) {
+  const nume = numeDin(arh, fara).map((n) => ({ r: caNume(n), la: Math.max(0, ...cuNumele(arh, n).map((a) => a.la)) })), out = new Map();
+  for (const m of mem) { if (!m.at || stabila(m)) continue; const s = simplu(m.text), la = Math.max(0, ...nume.filter((n) => n.r.test(s)).map((n) => n.la)); if (la && zileIntre(m.at, la) >= 1) out.set(m.text, la); }
+  return out;
+}
+// Convorbirea cu o singură vorbă a lui nu primea nici rezumat, nici loc în arhivă, deci se pierdea cu tot cu ce a zis („nu l-am terminat”). Rămâne vorba lui, ca atare
+function scurta(turns = [], me = 'El') {
+  const t = turns.filter((x) => x.cine === 'el').map((x) => x.text).join(' ').replace(/\s+/g, ' ').trim();
+  return t.split(' ').length >= 3 ? `${me} a zis doar: „${t.slice(0, 200)}”` : '';
+}
 // Ultimele două săptămâni, pe scurt: cel mult 3 convorbiri pe zi (cele cu mai mult de spus), fără cele din ultimele 2 zile, care vin separat
 function douaSaptamani(arh, acum = Date.now(), max = 3600) {
   const pe = new Map();
-  for (const a of arh) { const v = acum - a.la; if (v < 2 * 864e5 || v >= RECENT || !a.rezumat) continue; const k = zi(a.la); pe.set(k, [...(pe.get(k) || []), a]); }
+  for (const a of arh) { const v = acum - a.la; if (a.scurt || v < 2 * 864e5 || v >= RECENT || !a.rezumat) continue; const k = zi(a.la); pe.set(k, [...(pe.get(k) || []), a]); }
   let t = '';
   for (const [k, l] of [...pe].sort((x, y) => y[1][0].la - x[1][0].la)) {
-    const x = `- ${k}: ${[...l].sort((p, q) => q.rezumat.length - p.rezumat.length).slice(0, 3).sort((p, q) => p.la - q.la).map((p) => p.rezumat.slice(0, 170)).join(' | ')}`;
+    const x = `- ${k} (${zileIntre(l[0].la, acum)} days ago): ${[...l].sort((p, q) => q.rezumat.length - p.rezumat.length).slice(0, 3).sort((p, q) => p.la - q.la).map((p) => p.rezumat.slice(0, 170)).join(' | ')}`;
     if (t.length + x.length > max) break; t += `${t ? '\n' : ''}${x}`;
   }
   return t;
 }
+// Rezumatele pe care le are deja de la pornire: ultimele 5 din ultimele 2 zile. Tot ce nu e aici se caută din mers (vineVorba), altfel vestea de azi, urmată de
+// alte 5 convorbiri scurte, nu ajungea la ea deloc, iar pe același subiect îi venea doar ce era de acum 2 zile (29.12, 19:03).
+const laPornire = (arh, acum = Date.now()) => arh.filter((x) => x?.la && x.rezumat && !x.scurt && acum - x.la < 2 * 864e5).sort((a, b) => a.la - b.la).slice(-5);
 // ARHIVA, din mers: dacă pomenește un nume sau două cuvinte dintr-un lucru vechi, i se dă ce știe, fără să fie nevoie de „ții minte”
 function vineVorba(arh, mem, text, fara = [], date = new Set(), acum = Date.now()) {
   const are = new Set(incap(faraInchise(mem.filter((m) => !deschis(m))), acum));
-  const vechi = [...arh.filter((a) => acum - a.la >= 2 * 864e5), ...faraInchise(mem.filter((m) => !deschis(m))).filter((m) => !are.has(m) && !cerut(m)).map((m) => ({ la: m.at, rezumat: cuNumaratoare(m.text), nota: true }))].filter((a) => !date.has(a.rezumat));
+  const stie = new Set(laPornire(arh, acum).map((a) => a.la));
+  const vechi = [...arh.filter((a) => !stie.has(a.la)), ...faraInchise(mem.filter((m) => !deschis(m))).filter((m) => !are.has(m) && !cerut(m)).map((m) => ({ la: m.at, rezumat: cuNumaratoare(m.text), nota: true }))].filter((a) => !date.has(a.rezumat));
   if (!vechi.length) return [];
   const nu = new Set(fara.filter(Boolean).map(simplu)), x = simplu(text), nume = [...numeDin(vechi, fara).filter((n) => caNume(n).test(x)).map(caNume), ...AI_CASEI.filter((q) => q.test(x))];
   const rad = [...new Set((x.match(/[a-z]{5,}/g) || []).filter((c) => !GOALE.has(c) && !nu.has(c)).map((c) => c.slice(0, 5)))];
-  return vechi.map((a) => { const s = simplu(a.rezumat); return { a, p: nume.filter((q) => q.test(s)).length * 2 + rad.filter((c) => new RegExp(`(?<![a-z])${c}`).test(s)).length }; })
-    .filter((y) => y.p >= 2).sort((p, q) => q.p - p.p || (q.a.la || 0) - (p.a.la || 0)).slice(0, 3).map((y) => y.a);
+  const g = vechi.map((a) => { const s = simplu(a.rezumat); return { a, p: nume.filter((q) => q.test(s)).length * 2 + rad.filter((c) => new RegExp(`(?<![a-z])${c}`).test(s)).length }; })
+    .filter((y) => y.p >= 2).sort((p, q) => q.p - p.p || (q.a.la || 0) - (p.a.la || 0)).map((y) => y.a);
+  // cea mai nouă intră mereu, oricât de bine s-ar potrivi cele vechi; ordinea e de la vechi la nou
+  const nou = g.reduce((x, y) => (!x || (y.la || 0) > (x.la || 0) ? y : x), null), trei = g.slice(0, 3);
+  return (!nou || trei.includes(nou) ? trei : [...trei.slice(0, 2), nou]).sort((x, y) => (x.la || 0) - (y.la || 0));
 }
 // VREMEA (cerut 23.12, 11:48): orașele pe care le știe funcția „vreme”. Întreabă ea o singură dată unde stă omul, apoi ține minte.
 const ORASE = ["București", "Cluj-Napoca", "Timișoara", "Iași", "Constanța", "Craiova", "Brașov", "Galați", "Ploiești", "Oradea", "Brăila", "Arad", "Pitești", "Sibiu", "Bacău", "Târgu Mureș", "Baia Mare", "Buzău", "Botoșani", "Satu Mare", "Râmnicu Vâlcea", "Suceava", "Piatra Neamț", "Drobeta-Turnu Severin", "Târgu Jiu", "Târgoviște", "Focșani", "Bistrița", "Tulcea", "Reșița", "Slatina", "Călărași", "Alba Iulia", "Giurgiu", "Deva", "Hunedoara", "Zalău", "Sfântu Gheorghe", "Bârlad", "Vaslui", "Slobozia", "Alexandria", "Miercurea Ciuc", "Sinaia", "Predeal", "Bușteni", "Mangalia", "Mamaia", "Mediaș", "Turda", "Făgăraș", "Câmpulung", "Câmpina", "Curtea de Argeș", "Vatra Dornei", "Voluntari", "Otopeni", "Chișinău", "Londra", "Paris", "Roma", "Viena", "Budapesta", "Madrid", "Barcelona", "Berlin", "München", "Milano", "Atena", "Istanbul", "Dublin"];
@@ -227,6 +264,7 @@ const ziuaDe = (t) => new Date(t - 4 * ORA).toDateString();
 let spuse = [];
 const CONTINUA = '(continua)';
 // amestecat: doar în aplicație (linkul prietenilor nu știe încă de CONTINUA)
+// sub 30 de minute nu întreabă cum a ieșit: n-a avut când (29.12, 19:13: „Ai terminat filmul?” la 4 minute după ce spusese că nu)
 function salutul(me, ultima = 0, acum = Date.now(), zar = Math.random, amestecat = false) {
   const m = (me || '').trim(), alege = (l) => { const n = l.filter((x) => !spuse.includes(x)), x = (n.length ? n : l)[Math.floor(zar() * (n.length || l.length))]; spuse = [...spuse, x].slice(-5); return x; }, trecut = acum - ultima, h = new Date(acum).getHours();
   const cu = m && zar() < 0.7 ? `, ${m}` : '';
@@ -234,15 +272,16 @@ function salutul(me, ultima = 0, acum = Date.now(), zar = Math.random, amestecat
   if (ultima && trecut < 60000) return { text: alege(['Ai și venit?', 'Repede te-ai întors!', 'Ce-ai uitat?', 'Iar tu?', 'Ei?']), iar: true };
   // AMESTECAT (ales pe card 24.12, 10:14: „nu-mi place mereu «aici sunt»”): mai ales continuă de unde au rămas, altfel o vorbă scurtă. Tăcerea de la început, scoasă la 10:35: „am intrat și nu spune nimic, e awkward”
   if (!amestecat && ultima && trecut < 4 * ORA) return { text: alege(['Aici sunt!', 'Te aud!', `Te ascult${cu}!`, 'Ai revenit!', 'Gata, sunt aici!']), iar: true };
-  if (ultima && trecut < 4 * ORA) { const z = zar(); return { text: z < 0.65 ? CONTINUA : alege(['Ei?', 'Iar tu?', 'Da, spune.', 'Te-ai întors?', 'Ce-i?', 'Hai, zi.']), iar: true }; }
+  if (ultima && trecut < 4 * ORA) { const z = zar(); return { text: z < 0.65 && trecut >= 30 * 60000 ? CONTINUA : alege(['Ei?', 'Iar tu?', 'Da, spune.', 'Te-ai întors?', 'Ce-i?', 'Hai, zi.']), iar: true }; }
   if (ultima && ziuaDe(ultima) === ziuaDe(acum)) return { text: alege([`Hei${cu}!`, `Salut${cu}!`, `Hei${cu}, bine că suni!`]), iar: false };
   if (ultima && trecut > 72 * ORA) return { text: alege([`Hei${cu}, ce bine că suni!`, `Ei${cu}, ce mă bucur!`]), iar: false };
   return { text: `${alege(h < 4 ? ['Hei', 'Salut'] : h < 11 ? ['Neața', 'Hei, neața', 'Bună dimineața'] : h < 18 ? ['Hei', 'Salut'] : ['Hei', 'Bună seara', 'Salut'])}${cu}!`, iar: false };
 }
 // Când aduce EA vorba de ce ați vorbit înainte: doar ce e notat ca rămas deschis (deIntrebat), o singură dată. Sub o oră: nimic, abia ați vorbit.
-function reluare(ultima, acum = Date.now(), intrebare = null) {
+// deAtunci: în aplicație, din 29.12; pagina prietenilor rămâne cu textul de dinainte
+function reluare(ultima, acum = Date.now(), intrebare = null, deAtunci = false) {
   const x = acum - ultima >= ORA && intrebare?.text.match(DESCHIS)?.[6];
-  return `You remember all of it. When what he says now resembles or continues something in there, say the link once, in a few words, if it gives him something; without such a link you leave it in peace: you don't open with it, don't recite it, and never ask how any of it is going, went or ended.${x ? ` There is exactly one exception, because its time has passed and you don't know yet how it went: ${x}. You may ask about it once, simply, in a quiet moment and not in your first words. If he already told you, or doesn't take it up, let it go for good.` : ''} If he brings something up himself, you know it and go on from there.`;
+  return `You remember all of it. When what he says now resembles or continues something in there, say the link once, in a few words, if it gives him something; without such a link you leave it in peace: you don't open with it, don't recite it, and never ask how any of it is going, went or ended.${x ? ` There is exactly one exception, because its time has passed and you don't know yet how it went: ${x}. You may ask about it once, simply, in a quiet moment and not in your first words. If he already told you, or doesn't take it up, let it go for good.` : ''} ${deAtunci ? 'If he brings something up himself, you know how it stood on that day, not how it stands now: the newest day counts, and if he wants your opinion or advice you first ask, in a few words, what has changed since.' : 'If he brings something up himself, you know it and go on from there.'}`;
 }
 
 // CHATUL SCRIS: **cuvintele** îngroșate din răspunsul ei; cât curge textul, steluțele rămase deschise nu se văd
@@ -269,18 +308,18 @@ const despreSanatate = (turns = []) => SANATATE.test(turns.map((x) => x.text).jo
 // UN SINGUR FIR, în scris și la telefon (cerut 23.12, 10:08: „e vorba de același avatar”): ce v-ați spus ultima dată, cuvânt cu cuvânt,
 // oricum ați vorbit. caiete: [{ la, t, mod: 'scris' | altceva, turns }]; cel mai nou primește cel mai mult loc.
 // doarEl (24.12, 08:20): la voce, doar vorbele lui; replicile ei vechi, date cuvânt cu cuvânt, o făceau să-și copieze tonul de atunci. Ce a zis ea e în rezumate.
-function firul(caiete = [], me = '', acum = Date.now(), max = 2600, doarEl = false) {
+function firul(caiete = [], me = '', acum = Date.now(), max = 2600, doarEl = false, ambiiSub = 0) {
   const l = caiete.filter((x) => x?.turns?.length).sort((a, b) => (b.t || b.la) - (a.t || a.la)).filter((x, i) => acum - (x.t || x.la) < (i ? 12 : 48) * 3600e3).slice(0, 3);
   let loc = max;
   const parti = l.map((x, i) => {
     const m = Math.max(1, Math.round((acum - (x.t || x.la)) / 60000)), cat = Math.min(loc, i ? 700 : Math.round(max * 0.7)), linii = []; let n = 0;
     // la voce, vorbele se întretaie: bucățile aceluiași om, despărțite doar de un „mhm”, se lipesc
-    const t = x.turns.reduce((o, y) => { const a = o[o.length - 1], text = String(y.text || '').replace(/\s+/g, ' '); if (!text.trim()) return o; if (a?.cine === y.cine) a.text += text; else o.push({ cine: y.cine, text }); return o; }, []).filter((y) => !doarEl || y.cine === 'el');
+    const t = x.turns.reduce((o, y) => { const a = o[o.length - 1], text = String(y.text || '').replace(/\s+/g, ' '); if (!text.trim()) return o; if (a?.cine === y.cine) a.text += text; else o.push({ cine: y.cine, text }); return o; }, []).filter((y) => !doarEl || y.cine === 'el' || (!i && m < ambiiSub));
     for (let k = t.length - 1; k >= 0 && n < cat; k -= 1) { const y = `${t[k].cine === 'el' ? (me || 'He') : 'You'}: ${t[k].text.trim().slice(-400)}`; linii.unshift(y); n += y.length; }
     loc -= n;
     return `[${x.mod === 'scris' ? 'in writing, in the chat' : 'speaking, on a call'}, ended ${m < 90 ? `${m} minutes` : `${Math.round(m / 60)} hours`} ago]\n${linii.join('\n')}`;
   });
-  return parti.length ? `You are one and the same friend in the written chat and on the phone: one friendship, one thread. ${doarEl ? 'Word for word, the last things he said, oldest first (your own side is in the summaries above, as facts; how you put it then doesn\'t matter now)' : 'Word for word, the last things you two said, oldest first'}:\n${parti.reverse().join('\n')}\nIf this person asks what was said or written there, or goes on from it, you know it and answer at once. Never say you can't see the messages or the calls.\n` : '';
+  return parti.length ? `You are one and the same friend in the written chat and on the phone: one friendship, one thread. ${doarEl ? 'Word for word, the last things he said, oldest first (your own side is in the summaries above, as facts; how you put it then doesn\'t matter now' + (ambiiSub ? '; where a line of yours is shown, it is only so you know it was said: don\'t repeat it)' : ')') : 'Word for word, the last things you two said, oldest first'}:\n${parti.reverse().join('\n')}\nIf this person asks what was said or written there, or goes on from it, you know it and answer at once. Never say you can't see the messages or the calls.\n` : '';
 }
 
 // CONVORBIREA TRECUTĂ, ÎNTREAGĂ (24.12, 16:25): doar cât notițele ei nu sunt încă gata. Dacă e prea lungă, începutul se scurtează, sfârșitul rămâne
@@ -353,7 +392,8 @@ const incredere = (u = []) => (u.length >= 3 && u.slice(-3).every((x) => !x) ? '
 // ÎNTREBĂRILE EI, ca să nu le mai pună (24.12: „plictisit că întreabă aceleași lucruri”). Le ține telefonul, nu modelul: orice subiect, orice om.
 function intrebarile(vechi = [], turns = [], la = Date.now()) {
   const noi = turns.filter((t) => t.cine === 'ea').flatMap((t) => String(t.text).replace(/\s+/g, ' ').match(/[^.?!…]{12,}\?/g) || []).map((x) => ({ q: x.trim().slice(-110), la }));
-  const out = []; for (const x of [...vechi.filter((y) => y.la !== la && la - y.la < 10 * 864e5), ...noi]) if (!out.some((y) => simplu(y.q) === simplu(x.q))) out.push(x);
+  // întrebată din nou, trece la urmă: rămasă la locul vechi, ieșea din listă și o mai întreba o dată
+  const out = []; for (const x of [...vechi.filter((y) => y.la !== la && la - y.la < 10 * 864e5), ...noi]) { const i = out.findIndex((y) => simplu(y.q) === simplu(x.q)); if (i >= 0) out.splice(i, 1); out.push(x); }
   return out.slice(-24);
 }
 const dejaIntrebate = (l = []) => (l.length ? `I already asked these lately, so I don't ask them again, in any wording: ${l.slice(-16).map((x) => `„${x.q}”`).join(' ')}` : '');
@@ -519,6 +559,7 @@ function pornesteCurge(cutie){const T=document.createElement('div');cutie.append
   function pas(){const c=coada.shift();if(!c){merge=0;return}
     const n=Date.now();if(!viu){viu=true;cutie.classList.add('on')}
     // bucata venită fără spațiu continuă cuvântul de dinainte, dacă tot el a vorbit ultimul
+    if(window.curgeLin)return lin(c);
     const lip=c.lipit&&ultim&&ultim.cine===c.cine&&/^[\p{L}\d.,!?…;:'’-]/u.test(c.x),w=lip?ultim.w:document.createElement('span');
     if(!lip){w.className='c '+c.cine;if(T.childNodes.length)T.append(' ');T.append(w);ultim={cine:c.cine,w}}
     const de=lip?0:0,p=coada.length>10?LITERA*.35:coada.length>4?LITERA*.6:LITERA;
@@ -526,6 +567,17 @@ function pornesteCurge(cutie){const T=document.createElement('div');cutie.append
     const h=T.offsetHeight;if(sus&&h>sus)T.animate([{transform:`translateY(${h-sus}px)`},{transform:'none'}],{duration:520,easing:'cubic-bezier(.25,.7,.25,1)'});sus=h;
     if(h>RAND*7){const lim=T.firstElementChild.offsetTop+RAND*2;while(T.firstChild&&(T.firstChild.nodeType===3||T.firstChild.offsetTop<lim-2))T.firstChild.remove();sus=T.offsetHeight}
     la=n;merge=setTimeout(pas,Math.max(30,c.x.length*p+p))}
+  // CURGE LIN (Marius, 29.12, 19:17 și 19:48: „sacadat, nu curge cursiv”), doar unde e cerut (window.curgeLin). Textul vine în rafale, cu goluri între ele. De aceea scrisul ține
+  // mereu o mică rezervă și merge cu atât mai domol cu cât are mai puțin de scris: încetinește până vine rafala următoare, nu se oprește și repornește.
+  // Literele au un singur ceas (urm); fiecare se ivește mai lent, peste vecinele ei, doar din transparență (fără neclar, ca să fie ușor lângă fața 3D)
+  let pasul=70;function lin(c){const n=performance.now(),lip=c.lipit&&ultim&&ultim.cine===c.cine&&/^[\p{L}\d.,!?…;:'’-]/u.test(c.x),w=lip?ultim.w:document.createElement('span');
+    if(!lip){w.className='c '+c.cine;if(T.childNodes.length)T.append(' ');T.append(w);ultim={cine:c.cine,w}}
+    let q=c.x.length;for(const y of coada)q+=y.x.length+1;
+    const t=Math.max(18,Math.min(100,1600/q));if(urm<n-1200){urm=n+420;pasul=Math.max(t,60)}else if(urm<n)urm=n+30;
+    [...c.x].forEach(l=>{pasul+=(t-pasul)*.1;const s=document.createElement('i');s.textContent=l;s.style.animation='ivit .8s cubic-bezier(.35,0,.45,1) forwards';s.style.animationDelay=Math.round(urm-n)+'ms';w.append(s);urm+=pasul});if(!lip)urm+=pasul;
+    const h=T.offsetHeight;if(sus&&h>sus)T.animate([{transform:`translateY(${h-sus}px)`},{transform:'none'}],{duration:900,easing:'cubic-bezier(.45,0,.2,1)'});sus=h;
+    if(h>RAND*7){const lim=T.firstElementChild.offsetTop+RAND*2;while(T.firstChild&&(T.firstChild.nodeType===3||T.firstChild.offsetTop<lim-2))T.firstChild.remove();sus=T.offsetHeight}
+    la=Date.now();merge=setTimeout(pas,Math.max(0,urm-performance.now()-260))}
   setInterval(()=>{if(viu&&!merge&&Date.now()-la>5000){viu=false;cutie.classList.remove('on');setTimeout(()=>{if(!viu){T.textContent='';sus=0;ultim=null}},950)}},500);
   return spune}
 
