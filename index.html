@@ -55,7 +55,7 @@ label{font-size:14px}#fi{display:none}[hidden]{display:none!important}input{disp
 self.PAUZA_=function(verifica){var z=$('pz');if(!z.hidden)return;z.querySelector('img').src=document.querySelector('#intro img').src;$('intro').hidden=true;z.hidden=false;clearInterval(c);c=setInterval(verifica,20000);$('pb').onclick=verifica};
 // VERSIUNEA (cerut 23.12, 12:40): pagina se înnoiește singură. Când intră omul, când se întoarce la ea, la 5 minute și după o convorbire întreabă
 // ce versiune e pe site (versiune.txt, fără memoria browserului); dacă e alta, o deschide pe loc. Niciodată cât vorbește sau scrie. Codul din link și ce știe despre om rămân.
-var V='511a2f4614bc';self.V_=V;
+var V='22c30bd93d79';self.V_=V;
 function du(v){location.replace(location.pathname+'?v='+(v||Date.now().toString(36))+location.hash)}
 self.INNOIESTE_=function(){if(location.protocol==='file:'||(self.OCUPAT_&&OCUPAT_()))return;fetch('versiune.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=v.trim();if(!/^[a-z0-9]{6,20}$/.test(v)||v===V||(self.OCUPAT_&&OCUPAT_()))return;
   // încercată deja acum un minut (site-ul încă trimite varianta veche): nu ne învârtim în cerc
@@ -263,16 +263,21 @@ const ziuaDe = (t) => new Date(t - 4 * ORA).toDateString();
 // „Iară, măi, cu «da, zi»?” (23.12, 10:12): la revenire, niciodată un salut din ultimele 5; „Da, zi” și „Ia zi” scoase de acolo
 let spuse = [];
 const CONTINUA = '(continua)';
+// AL CUI E CE (29.12, 23:14: „susține că eu l-am lăsat ceaiul cald”; ceaiul era din povestea ei): fiecare rând din convorbirile vechi poartă numele celui care l-a spus,
+// iar ce a povestit ea e însemnat ca al ei. „You:” singur se citea lângă numele lui ca și cum ar fi aceeași poveste
+const AL_CUI = 'Whose is what: a line is about the one who says it. Everything in your own lines (your place, your people, a story, whoever the story is about) is yours or made up; it never happened to him and he never did it. What he did, has or feels is only in his own lines. If you can\'t tell whose something is, leave it out.';
 // amestecat: doar în aplicație (linkul prietenilor nu știe încă de CONTINUA)
 // sub 30 de minute nu întreabă cum a ieșit: n-a avut când (29.12, 19:13: „Ai terminat filmul?” la 4 minute după ce spusese că nu)
-function salutul(me, ultima = 0, acum = Date.now(), zar = Math.random, amestecat = false) {
+const saluturiSpuse = () => spuse;
+function salutul(me, ultima = 0, acum = Date.now(), zar = Math.random, amestecat = false, zise = null) {
+  if (zise) spuse = zise; // ultimele 5, ținute în telefon: nu se repetă nici după ce aplicația a fost închisă de tot (29.12)
   const m = (me || '').trim(), alege = (l) => { const n = l.filter((x) => !spuse.includes(x)), x = (n.length ? n : l)[Math.floor(zar() * (n.length || l.length))]; spuse = [...spuse, x].slice(-5); return x; }, trecut = acum - ultima, h = new Date(acum).getHours();
   const cu = m && zar() < 0.7 ? `, ${m}` : '';
-  // La revenire: o vorbă scurtă, că e acolo. Nu cere nimic, nu întreabă „ce mai e nou?” și nu se arată dornică (24.12): începe omul, cu ce vrea.
-  if (ultima && trecut < 60000) return { text: alege(['Ai și venit?', 'Repede te-ai întors!', 'Ce-ai uitat?', 'Iar tu?', 'Ei?']), iar: true };
+  // La revenire: o vorbă scurtă, că e acolo. Nu cere nimic, nu întreabă „ce mai e nou?”: începe omul, cu ce vrea. 29.12, 23:05: fără „Ai și venit?”, „Iar tu?”; un salut cald, simplu
+  if (ultima && trecut < 60000) return { text: alege(['Mă bucur că te-ai întors.', 'Gata, te-ai întors.', 'Tot eu sunt.', 'N-am plecat nicăieri.', 'Ai uitat ceva?', 'Nici n-am apucat să mă plictisesc.', 'Te ascult.']), iar: true };
   // AMESTECAT (ales pe card 24.12, 10:14: „nu-mi place mereu «aici sunt»”): mai ales continuă de unde au rămas, altfel o vorbă scurtă. Tăcerea de la început, scoasă la 10:35: „am intrat și nu spune nimic, e awkward”
   if (!amestecat && ultima && trecut < 4 * ORA) return { text: alege(['Aici sunt!', 'Te aud!', `Te ascult${cu}!`, 'Ai revenit!', 'Gata, sunt aici!']), iar: true };
-  if (ultima && trecut < 4 * ORA) { const z = zar(); return { text: z < 0.65 && trecut >= 30 * 60000 ? CONTINUA : alege(['Ei?', 'Iar tu?', 'Da, spune.', 'Te-ai întors?', 'Ce-i?', 'Hai, zi.']), iar: true }; }
+  if (ultima && trecut < 4 * ORA) { const z = zar(); return { text: z < 0.65 && trecut >= 30 * 60000 ? CONTINUA : alege(['Mă bucur că te-ai întors.', 'Gata, te-ai întors.', 'Tot eu sunt.', 'Da, spune.', 'Te ascult.', 'Sunt aici.']), iar: true }; }
   if (ultima && ziuaDe(ultima) === ziuaDe(acum)) return { text: alege([`Hei${cu}!`, `Salut${cu}!`, `Hei${cu}, bine că suni!`]), iar: false };
   if (ultima && trecut > 72 * ORA) return { text: alege([`Hei${cu}, ce bine că suni!`, `Ei${cu}, ce mă bucur!`]), iar: false };
   return { text: `${alege(h < 4 ? ['Hei', 'Salut'] : h < 11 ? ['Neața', 'Hei, neața', 'Bună dimineața'] : h < 18 ? ['Hei', 'Salut'] : ['Hei', 'Bună seara', 'Salut'])}${cu}!`, iar: false };
@@ -315,18 +320,18 @@ function firul(caiete = [], me = '', acum = Date.now(), max = 2600, doarEl = fal
     const m = Math.max(1, Math.round((acum - (x.t || x.la)) / 60000)), cat = Math.min(loc, i ? 700 : Math.round(max * 0.7)), linii = []; let n = 0;
     // la voce, vorbele se întretaie: bucățile aceluiași om, despărțite doar de un „mhm”, se lipesc
     const t = x.turns.reduce((o, y) => { const a = o[o.length - 1], text = String(y.text || '').replace(/\s+/g, ' '); if (!text.trim()) return o; if (a?.cine === y.cine) a.text += text; else o.push({ cine: y.cine, text }); return o; }, []).filter((y) => !doarEl || y.cine === 'el' || (!i && m < ambiiSub));
-    for (let k = t.length - 1; k >= 0 && n < cat; k -= 1) { const y = `${t[k].cine === 'el' ? (me || 'He') : 'You'}: ${t[k].text.trim().slice(-400)}`; linii.unshift(y); n += y.length; }
+    for (let k = t.length - 1; k >= 0 && n < cat; k -= 1) { const y = `${t[k].cine === 'el' ? (me || 'He') : 'You (yourself)'}: ${t[k].text.trim().slice(-400)}`; linii.unshift(y); n += y.length; }
     loc -= n;
     return `[${x.mod === 'scris' ? 'in writing, in the chat' : 'speaking, on a call'}, ended ${m < 90 ? `${m} minutes` : `${Math.round(m / 60)} hours`} ago]\n${linii.join('\n')}`;
   });
-  return parti.length ? `You are one and the same friend in the written chat and on the phone: one friendship, one thread. ${doarEl ? 'Word for word, the last things he said, oldest first (your own side is in the summaries above, as facts; how you put it then doesn\'t matter now' + (ambiiSub ? '; where a line of yours is shown, it is only so you know it was said: don\'t repeat it)' : ')') : 'Word for word, the last things you two said, oldest first'}:\n${parti.reverse().join('\n')}\nIf this person asks what was said or written there, or goes on from it, you know it and answer at once. Never say you can't see the messages or the calls.\n` : '';
+  return parti.length ? `You are one and the same friend in the written chat and on the phone: one friendship, one thread. ${doarEl ? 'Word for word, the last things he said, oldest first (your own side is in the summaries above, as facts; how you put it then doesn\'t matter now' + (ambiiSub ? '; where a line of yours is shown, it is only so you know it was said: don\'t repeat it)' : ')') : 'Word for word, the last things you two said, oldest first'}:\n${parti.reverse().join('\n')}\nIf this person asks what was said or written there, or goes on from it, you know it and answer at once. Never say you can't see the messages or the calls.${ambiiSub && parti.some((x) => x.includes('You (yourself):')) ? ` ${AL_CUI}` : ''}\n` : '';
 }
 
 // CONVORBIREA TRECUTĂ, ÎNTREAGĂ (24.12, 16:25): doar cât notițele ei nu sunt încă gata. Dacă e prea lungă, începutul se scurtează, sfârșitul rămâne
 function toataVorba(turns = [], me = '', max = 6500) {
-  const t = asaza(turns).filter((y) => y.text.trim()), linii = []; let n = 0;
-  for (let k = t.length - 1; k >= 0 && n < max; k -= 1) { const y = `${t[k].cine === 'el' ? (me || 'He') : 'You'}: ${t[k].text.trim().replace(/\s+/g, ' ').slice(0, 500)}`; linii.unshift(y); n += y.length; }
-  return linii.length ? `Your last talk, as it was (you remember all of it: what he told you and what you two decided stands. It is for facts only: don't copy how you put things then, don't repeat your jokes from it and don't recite it):\n${linii.join('\n')}\n` : '';
+  const t = asaza(turns).filter((y) => y.text.trim()), linii = []; let n = 0, k = t.length - 1;
+  for (; k >= 0 && n < max; k -= 1) { const y = `${t[k].cine === 'el' ? (me || 'He') : 'You (yourself)'}: ${t[k].text.trim().replace(/\s+/g, ' ').slice(0, 500)}`; linii.unshift(y); n += y.length; }
+  return linii.length ? `Your last talk, as it was (you remember all of it: what he told you and what you two decided stands. It is for facts only: don't copy how you put things then, don't repeat your jokes from it and don't recite it). ${AL_CUI}${k >= 0 ? ' This is only the later part of it; if he asks about how it began, don\'t guess' : ''}\n${linii.join('\n')}\n` : '';
 }
 
 // La voce, vorbele se întretaie și o frază ajunge în 5–10 bucăți. ASAZA le lipește la loc: aceeași frază, tăiată doar de o vorbă a celuilalt, e o singură replică
@@ -337,7 +342,9 @@ function asaza(turns = []) {
     const text = String(y?.text || '').replace(/\s+/g, ' '); if (!text.trim()) continue;
     const u = o[o.length - 1], p = o[o.length - 2];
     if (u?.cine === y.cine) u.text += text;
-    else if (p?.cine === y.cine && (!/[.!?…]["”\s]*$/.test(p.text) || /^\s*[,.;:!?…-]/.test(text))) p.text += text;
+    // 29.12: vorbele lui vin aproape mereu fără punct la capăt. Regula veche („p nu s-a terminat”) le lipea pe toate la prima, peste răspunsurile ei, și toată convorbirea
+    // ajungea două grămezi, fără ordine: așa a ajuns „ceaiul cald” din povestea ei la el. Acum se lipește doar ce chiar continuă: începe cu literă mică sau cu un semn
+    else if (p?.cine === y.cine && (/^\s*[,.;:!?…-]/.test(text) || (!/[.!?…]["”\s]*$/.test(p.text) && /^\s*\p{Ll}/u.test(text)))) p.text += text;
     else o.push({ ...y, text });
   }
   return o;
@@ -547,7 +554,7 @@ function cadru(n){requestAnimationFrame(cadru);const dt=Math.min(100,n-cadruLa);
 // ---- textul care curge (scripts/curge.js)
 // TEXTUL CARE CURGE, același în aplicație și pe pagina prietenilor (23.12, 12:27): fiecare literă apare topit, ca la dictare; rândul se umple
 // până la capăt, abia apoi urcă tot, lin. Replicile curg una după alta pe același rând; culoarea arată cine vorbește.
-function pornesteCurge(cutie){const T=document.createElement('div');cutie.append(T);
+function pornesteCurge(cutie){let T=document.createElement('div');cutie.append(T);
   const RAND=23,LITERA=48,par={};let coada=[],rest={},ceas={},urm=0,merge=0,sus=0,la=0,ultim=null,viu=false;
   const pune=(cine,x,lipit)=>{if(!/[\p{L}\d]/u.test(x)&&(coada.length?coada[coada.length-1].cine:ultim?.cine)!==cine)return; // un semn singur, rămas fără cuvântul lui
     if(/^[.,!?…;:]/.test(x))lipit=true;coada.push({cine,x,lipit});if(!merge)pas()};
@@ -569,16 +576,26 @@ function pornesteCurge(cutie){const T=document.createElement('div');cutie.append
     la=n;merge=setTimeout(pas,Math.max(30,c.x.length*p+p))}
   // CURGE LIN (Marius, 29.12, 19:17 și 19:48: „sacadat, nu curge cursiv”), doar unde e cerut (window.curgeLin). Textul vine în rafale, cu goluri între ele. De aceea scrisul ține
   // mereu o mică rezervă și merge cu atât mai domol cu cât are mai puțin de scris: încetinește până vine rafala următoare, nu se oprește și repornește.
-  // Literele au un singur ceas (urm); fiecare se ivește mai lent, peste vecinele ei, doar din transparență (fără neclar, ca să fie ușor lângă fața 3D)
-  let pasul=70;function lin(c){const n=performance.now(),lip=c.lipit&&ultim&&ultim.cine===c.cine&&/^[\p{L}\d.,!?…;:'’-]/u.test(c.x),w=lip?ultim.w:document.createElement('span');
+  // CA O CERNEALĂ (el, 23:01: „un efect mai plăcut, mai blând, să se completeze cuvintele”): peste rând trece o singură margine moale, lată cât vreo zece litere, de la stânga la dreapta.
+  // Fiecare cuvânt are bucata lui din ea și pornește exact când a ajuns marginea la el. Se mișcă 3-5 cuvinte odată, nu 20 de litere; măsurat pe calculator, cântărește cât scrisul de dinainte. Atenție: animația se cere pe maskPosition; cu webkitMaskPosition nu se mișcă
+  const MOALE=92,RAMPA=[[0,1],[.15,.94],[.35,.72],[.5,.5],[.65,.28],[.85,.06],[1,0]];
+  let pasul=70,urca=null;function lin(c){const n=performance.now(),lip=c.lipit&&ultim&&ultim.cine===c.cine&&/^[\p{L}\d.,!?…;:'’-]/u.test(c.x),w=lip?ultim.w:document.createElement('span');
     if(!lip){w.className='c '+c.cine;if(T.childNodes.length)T.append(' ');T.append(w);ultim={cine:c.cine,w}}
     let q=c.x.length;for(const y of coada)q+=y.x.length+1;
     const t=Math.max(18,Math.min(100,1600/q));if(urm<n-1200){urm=n+420;pasul=Math.max(t,60)}else if(urm<n)urm=n+30;
-    [...c.x].forEach(l=>{pasul+=(t-pasul)*.1;const s=document.createElement('i');s.textContent=l;s.style.animation='ivit .8s cubic-bezier(.35,0,.45,1) forwards';s.style.animationDelay=Math.round(urm-n)+'ms';w.append(s);urm+=pasul});if(!lip)urm+=pasul;
-    const h=T.offsetHeight;if(sus&&h>sus)T.animate([{transform:`translateY(${h-sus}px)`},{transform:'none'}],{duration:900,easing:'cubic-bezier(.45,0,.2,1)'});sus=h;
+    pasul+=(t-pasul)*(1-Math.pow(.9,c.x.length));
+    const s=document.createElement('b');s.textContent=c.x;w.append(s);const l=s.getBoundingClientRect().width||c.x.length*9,v=pasul/8.6/* cât stă marginea pe un punct de ecran; aceeași pentru toate bucățile, altfel literele înguste rămân în urma celor de după ele */,g='linear-gradient(90deg,'+RAMPA.map(([a,o])=>`rgba(0,0,0,${o}) ${(l+a*MOALE).toFixed(1)}px`).join()+')';
+    s.style.webkitMaskImage=g;s.style.webkitMaskSize=`${(2*l+MOALE+2).toFixed(1)}px 100%`;s.style.webkitMaskRepeat='no-repeat';s.style.webkitMaskPosition=`${(-l-MOALE).toFixed(1)}px 0`;
+    const a=s.animate([{maskPosition:`${(-l-MOALE).toFixed(1)}px 0`},{maskPosition:"0px 0"}],{duration:(l+MOALE)*v,delay:Math.max(0,urm-n),fill:'both'});a.onfinish=()=>{s.style.webkitMaskImage='none';a.cancel()};
+    urm+=(l+(lip?0:4.5))*v;
+    const h=T.offsetHeight;if(sus&&h>sus){const d=h-sus+(new DOMMatrix(getComputedStyle(T).transform).m42||0);/* continuă de unde a ajuns, dacă rândul dinainte încă urcă */if(urca)urca.cancel();urca=T.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:1400,easing:'cubic-bezier(.25,.1,.25,1)'});}sus=h;
     if(h>RAND*7){const lim=T.firstElementChild.offsetTop+RAND*2;while(T.firstChild&&(T.firstChild.nodeType===3||T.firstChild.offsetTop<lim-2))T.firstChild.remove();sus=T.offsetHeight}
     la=Date.now();merge=setTimeout(pas,Math.max(0,urm-performance.now()-260))}
   setInterval(()=>{if(viu&&!merge&&Date.now()-la>5000){viu=false;cutie.classList.remove('on');setTimeout(()=>{if(!viu){T.textContent='';sus=0;ultim=null}},950)}},500);
+  // golește: ce era scris se stinge pe loc, iar ce vine începe pe un rând curat (după o frază în franceză, src/Fraza.js, ca să nu se citească de două ori același lucru)
+  spune.goleste=()=>{for(const c in ceas)clearTimeout(ceas[c]);clearTimeout(merge);for(const c in rest){rest[c]='';spune['a'+c]=false}coada=[];merge=0;urm=0;sus=0;ultim=null;urca=null;la=Date.now();
+    const V=T,r=V.getBoundingClientRect(),p=cutie.getBoundingClientRect();T=document.createElement('div');cutie.append(T);if(!V.firstChild)return V.remove();
+    V.style.cssText=`position:absolute;left:${r.left-p.left}px;top:${r.top-p.top}px;width:${r.width}px`;V.animate([{opacity:1},{opacity:0}],{duration:260,fill:'both'}).onfinish=()=>V.remove()};
   return spune}
 
 const curge=pornesteCurge($('cu'));
