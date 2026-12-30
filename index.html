@@ -55,7 +55,7 @@ label{font-size:14px}#fi{display:none}[hidden]{display:none!important}input{disp
 self.PAUZA_=function(verifica){var z=$('pz');if(!z.hidden)return;z.querySelector('img').src=document.querySelector('#intro img').src;$('intro').hidden=true;z.hidden=false;clearInterval(c);c=setInterval(verifica,20000);$('pb').onclick=verifica};
 // VERSIUNEA (cerut 23.12, 12:40): pagina se înnoiește singură. Când intră omul, când se întoarce la ea, la 5 minute și după o convorbire întreabă
 // ce versiune e pe site (versiune.txt, fără memoria browserului); dacă e alta, o deschide pe loc. Niciodată cât vorbește sau scrie. Codul din link și ce știe despre om rămân.
-var V='22c30bd93d79';self.V_=V;
+var V='3d43f7f3037b';self.V_=V;
 function du(v){location.replace(location.pathname+'?v='+(v||Date.now().toString(36))+location.hash)}
 self.INNOIESTE_=function(){if(location.protocol==='file:'||(self.OCUPAT_&&OCUPAT_()))return;fetch('versiune.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=v.trim();if(!/^[a-z0-9]{6,20}$/.test(v)||v===V||(self.OCUPAT_&&OCUPAT_()))return;
   // încercată deja acum un minut (site-ul încă trimite varianta veche): nu ne învârtim în cerc
@@ -86,7 +86,7 @@ function amintire(x, acum = Date.now()) {
   return la > acum && la < acum + 400 * 864e5 ? { la, text: m[6].trim() } : null;
 }
 // și-a luat ea la revedere: ultimele ei vorbe sunt „pa”, „noapte bună”, „ne auzim”
-const LA_REVEDERE = /(?<!\p{L})(pa(,? pa)?|pup|te las|noapte bun[ăa]|ne auzim|vorbim (mai )?(t[âa]rziu|[îi]ncolo|disear[ăa]|m[âa]ine))(,? \p{Lu}\p{L}+)?\s*[.!…]*\s*$/iu;
+const LA_REVEDERE = /(?<!\p{L})(pa(,? pa)?|pup|te las|noapte bun[ăa]|somn u[șs]or|ne (mai )?auzim( (mai )?(t[âa]rziu|[îi]ncolo|disear[ăa]|m[âa]ine))?|(?<!(las|l[ăa]s|am[âa]n|r[ăa]m|mut)[^.!?…]*)pe (cur[âa]nd|disear[ăa]|m[âa]ine|mai t[âa]rziu)|vorbim (mai )?(t[âa]rziu|[îi]ncolo|disear[ăa]|m[âa]ine))(,? \p{Lu}\p{L}+)?\s*[.!…]*\s*$/iu;
 // AMINTIRILE CERUTE (24.12, 08:56: coletele): ce are pus și ce tocmai a sunat, ca să știe la convorbirea următoare
 function amintirilePuse(l = [], acum = Date.now()) {
   const f = (x) => `- ${oraLocala(x.la)}: ${x.text}`;
@@ -195,9 +195,21 @@ function ordineNote(mem, acum = Date.now()) {
   return [0, 1, 2, 3].flatMap((k) => r.filter((m) => rang(m) === k));
 }
 // Notițele care încap la pornire. RESTUL nu se pierde: le găsește vineVorba (24.12, 11:35: cele recente care nu mai încăpeau nu veneau nici la pornire, nici când vorbea el de ele)
+// CE A POVESTIT EA (Marius, 30.12, 06:18: „să ținem minte ce mi-a povestit și ea… să nu se mai repete, ca un om”). Notițele „Eu (Alina) i-am povestit: subiect: ce s-a întâmplat”
+// și rezumatele vechi („i-a spus o poveste despre …”). La pornire pleacă doar lista, un subiect și ziua, oricât de vechi; amănuntele vin prin vineVorba, când aduce el vorba
+const POVESTIT = /^eu \([^)]*\) i-am povestit:\s*/i;
+function dejaPovestite(mem = [], arh = [], max = 700) {
+  const scurt = (t) => { const x = t.replace(/\s+/g, ' ').trim().replace(/[.,;]+$/, ''); return x.length <= 45 ? x : `${x.slice(0, 45).replace(/\s+\S*$/, '')}…`; };
+  const t = [...mem.filter((m) => POVESTIT.test(m.text)).map((m) => ({ la: m.at || 0, s: scurt(m.text.replace(POVESTIT, '').split(/[:.]/)[0]) })),
+    ...arh.flatMap((a) => [...String(a?.rezumat || '').matchAll(/i-a (?:spus|povestit)(?: și)? (?:o |două |altă )?(?:poveste|povești|glumă|glume)(?: \p{Ll}+)? despre ([^.;:]+)/giu)].map((m) => ({ la: a.la || 0, s: scurt(m[1]) })))].filter((x) => x.s.length > 2).sort((a, b) => b.la - a.la);
+  const zile = new Map(), are = new Set(); let n = 0;
+  for (const x of t) { const k = x.s.toLowerCase(); if (are.has(k)) continue; const d = new Date(x.la), z = x.la ? `${d.getDate()}.${d.getMonth() + 1}` : '', l = x.s.length + 2 + (zile.has(z) ? 0 : z.length + 2); if (n + l > max) break; n += l; are.add(k); zile.set(z, [...(zile.get(z) || []), x.s]); }
+  return zile.size ? `Stories and jokes I have already told him; he knows them. I don't tell any of them again, not with other names either; if he brings one up, I go on from where it stopped:\n${[...zile].map(([z, s]) => `${z ? `${z}: ` : ''}${s.join(', ')}`).join('; ')}\n` : '';
+}
+const CERE_POVESTE = /(?<!\p{L})(povest(e|i|ea|ești|ioară|ește-mi)|banc(ul|uri)?|glum[ăe]|story|joke)(?!\p{L})/iu; // atunci vine lista mai lungă (openai.js)
 function incap(mem, acum = Date.now(), max = 5000) {
   const r = []; let n = 0;
-  for (const m of ordineNote(mem, acum)) { const l = cuNumaratoare(m.text).length + 3; if (n + l > max) break; n += l; r.push(m); }
+  for (const m of ordineNote(mem.filter((x) => !POVESTIT.test(x.text)), acum)) { const l = cuNumaratoare(m.text).length + 3; if (n + l > max) break; n += l; r.push(m); }
   return r;
 }
 // ai lui, spuși fără nume: „mama”, „soră-mea”, „bunicul” cântăresc cât un nume
@@ -286,7 +298,7 @@ function salutul(me, ultima = 0, acum = Date.now(), zar = Math.random, amestecat
 // deAtunci: în aplicație, din 29.12; pagina prietenilor rămâne cu textul de dinainte
 function reluare(ultima, acum = Date.now(), intrebare = null, deAtunci = false) {
   const x = acum - ultima >= ORA && intrebare?.text.match(DESCHIS)?.[6];
-  return `You remember all of it. When what he says now resembles or continues something in there, say the link once, in a few words, if it gives him something; without such a link you leave it in peace: you don't open with it, don't recite it, and never ask how any of it is going, went or ended.${x ? ` There is exactly one exception, because its time has passed and you don't know yet how it went: ${x}. You may ask about it once, simply, in a quiet moment and not in your first words. If he already told you, or doesn't take it up, let it go for good.` : ''} ${deAtunci ? 'If he brings something up himself, you know how it stood on that day, not how it stands now: the newest day counts, and if he wants your opinion or advice you first ask, in a few words, what has changed since.' : 'If he brings something up himself, you know it and go on from there.'}`;
+  return `You remember all of it. When what he says now resembles or continues something in there, say the link once, in a few words, if it gives him something; without such a link you leave it in peace: you don't open with it, don't recite it, and never ask how any of it is going, went or ended.${x ? ` There is exactly one exception, because its time has passed and you don't know yet how it went: ${x}. You may ask about it once, simply, in a quiet moment and not in your first words. If he already told you, or doesn't take it up, let it go for good.` : ''} ${deAtunci ? 'If he brings something up himself, you know how it stood on that day, not how it stands now: the newest day counts, and if he wants your opinion or advice you first ask, in a few words, what has changed since, unless he has already told you. If he asks where something of his was left, start from the last thing he told you about it, however small, not from the biggest.' : 'If he brings something up himself, you know it and go on from there.'}`;
 }
 
 // CHATUL SCRIS: **cuvintele** îngroșate din răspunsul ei; cât curge textul, steluțele rămase deschise nu se văd
@@ -363,6 +375,10 @@ function pachete(turns = [], me = 'El', nume = 'Alina', max = 1400) {
 const CERE_SUNET = /ascult[ăa](?!-)[^.!?]{0,14}(sunet|zgomot|(?<![\p{L}])(asta|ăsta|aici)(?![\p{L}]))|(auzi|recuno[șs]ti|[șs]tii|cuno[șs]ti|ce (e|este|fel de))[^.!?]{0,14}(sunetul|zgomotul|sunet e|zgomot e)|ce (sunet|zgomot) (e|este|se aude)|ce se aude(?![\p{L}])|a ce sun[ăa](?![\p{L}])|(?<![\p{L}])auzi (și tu |si tu )?(ceva|asta|ăsta)(?![\p{L}])|se aude ceva(?![\p{L}])|auzi și tu(?![\p{L}])/iu;
 // și din context (cerut 23.12, 11:58): când EA zice „Stai să ascult”, telefonul ascultă la fel, cu microfonul neprelucrat
 const ASCULTA_EA = /(?<![\p{L}])(stai|ia|lasă-mă|hai) (puțin |un pic )?să ascult(?![\p{L}])/iu;
+// regula „spune „Stai să ascult”” îi vine doar după ce el pomenește ceva de auzit (30.12, 07:16: la „sună fishy” a zis din senin „Stai să ascult”; regula stătea la ea toată convorbirea)
+const DE_AUZIT = /(?<![\p{L}])(?<!(?<![\p{L}])(m-|m[ăa] |te ))(auzi(?!t)|aude|aud(?![\p{L}])|ascult[ăa]?(?!-m)(?![\p{L}])|ascul[țt]i|sunet|zgomot|muzic|melodi|c[âa]nt[ăe]c?|toarce|torc|latr|miaun|motorul)/iu;
+// CÂT E CEASUL (30.12, 07:24: ora o știa doar de la început, așa că o cerea ca pe o știre și dura)
+const CERE_ORA = /(?<![\p{L}])(c[âa]t (e|este|mai e|arat[ăa]) (acum )?(ceasul|ora)|ce or[ăa] (e|este|avem|s-a f[ăa]cut|o fi)|c[âa]t s-a f[ăa]cut ceasul|(e|este) ora c[âa]t|(știi|[îi]mi spui|zi-mi|spune-mi) (și )?(ora|c[âa]t e ceasul))(?![\p{L}])/iu;
 // lista pentru ea: fără voci (vorba lui se aude mereu) și fără nume prea largi, doar ce trece de 8%
 const NU_SUNET = /^(speech|male speech|female speech|child speech|conversation|narration|inside,|outside,|silence|animal$|domestic animals|sound effect|breathing|sigh|noise$|static$)/i;
 const sunetele = (l = []) => (l || []).filter((x) => x?.nume && x.cat >= 8 && !NU_SUNET.test(x.nume)).slice(0, 3).map((x) => `${x.nume} (${x.cat}%)`).join(', ');
@@ -415,16 +431,23 @@ const MISCARI = {
   // rang: 9 = trece înaintea tuturor și nu așteaptă
   pericol: { rang: 9, text: 'What I just heard may be about not wanting to live or about hurting himself. If it was not plainly a figure of speech, I follow „When it gets serious”, danger, now: calm, warm, I ask him straight if he is thinking of ending his life and if he is safe right now, then 112 and someone close next to him if it could be now, or depreHUB, 0374 456 420, at any hour.' },
   greu: { rang: 5, text: 'We are in something heavy. I stay with „When it gets serious” until he himself changes the tone.' },
-  incet: { rang: 4, text: 'He is talking much more quietly than usual, on purpose. I match him: low, close, calm. I don\'t comment on it.' },
-  normal: { rang: 4, text: 'He is talking at his normal volume again, so I do too. I don\'t comment on it.' },
+  incet: { rang: 4, text: 'He is talking very quietly now, on purpose, and so do I: low, close, calm. How we talk is never said out loud: not a word about speaking softly or slowly, his or mine. If he did not hear me, I simply say it again.' },
+  normal: { rang: 4, text: 'He is back to his normal volume, and so am I. Not a word about it.' },
   ton: { rang: 1, text: 'How I sound on every call, today too: quick, plain and easy, like chatting with a good friend while doing something else around the house. Everyday melody, no acting, no sing-song, no put-on enthusiasm, no emphasis on every other word. A small smile now and then, not in every sentence. Swallowed syllables, half-finished sentences. When it is really funny I laugh for real, briefly, and move on. Not official, not polite like an assistant, never flirty. I keep this to myself and just go on.' },
 };
 // când tac amândoi (tacere.js)
 const TACERE = {
   reia: 'It has gone quiet. If he was just talking with someone next to him about something serious or they were arguing, or if he asked you to wait, is on the phone, went to do something or is thinking about something that hurts, say nothing at all. Otherwise say one short everyday thing, as a friend does on the phone: ask how it went with something he told you he was doing (did he finish, did it work), or about something he said that you both went past, or bring up something small yourself. No more advice on what you were just talking about, nothing about yourself or about the silence.',
+  // ultimul a vorbit el și ea n-a răspuns
+  raspunde: 'The last words were his and you have not answered yet. If they were meant for you, answer exactly them now, short. If you did not catch them, or do not know what he means, do not guess and do not fill in with something else: ask in a few words about the part you missed. If he was only closing the subject, talking to someone else, or asked you to wait, say nothing.',
   // ideea lui (24.12, 08:35): o singură dată pe convorbire, curiozitate față de tăcerea lui
   laCe: 'He has gone quiet. If he was just talking with someone next to him about something serious or they were arguing, or if he asked you to wait, is on the phone or went to do something, say nothing at all. Otherwise ask him in the plainest words what he is thinking about, as short as people say it at home. Only that. Then wait.',
-  ramasBun: 'It has gone quiet again and he is not picking anything up; that is fine. If he was just talking with someone next to him about something serious or they were arguing, or if he asked you to wait, say nothing. Otherwise let him go warmly and without hurry, as a friend does when there is nothing more to say: first that you will let him get on with his things, then that you will talk later, and „pa”. One relaxed sentence, no question, no guilt.',
+  // 30.12, 08:32 (Marius: „felul în care o încheie mă deranjează... foarte brusc și rapid, bine, pa, te las cu ale tale, bine, pa”). Nota de la 07:49 cerea o singură propoziție, uneori două-trei cuvinte: tot sec ieșea.
+  // 30.12, 09:12 și 09:19 („prea repede spune pa după ce a tras o concluzie”): „două propoziții: ceva din ce am vorbit, apoi un salut” ieșea mereu concluzie + „Pa.”; „Pa” singur ține ~0,2 s la Gleam. Fără tipar în pași și fără „scurt”
+  ramasBun: 'He has been quiet for a while; I can let him go now. If he was just talking with someone next to him about something serious or they were arguing, I say nothing at all. Otherwise I say goodbye like a close friend who is in no hurry to put the phone down: soft, lingering, from how it feels to be here with him right now, the way it comes to me this time; often one warm sentence is enough, and his name only now and then. I do not sum up what we talked about and I draw no conclusion from it; nothing clever. The last words are the warmest and the slowest, never a lone „pa” dropped at the end. I don\'t send him back to his things, no advice or wish about his plans, no question, no guilt, not a word about the silence or about how I talk. After something serious, only something gentle. I say goodbye once: if he answers with one, I stay silent; if he brings up anything or asks me to stay, I stay as if I had not been leaving.',
+  // i-a cerut el s-o aștepte: după 10 s, o singură dată
+  asteapta: 'He asked me to wait and I am waiting. If he is talking with someone or is on the phone, I say nothing. Otherwise I let him know once that I am still here, in two to five easy, warm words, close and unhurried. No question, no hurrying him, nothing else. Then I stay silent until he talks to me, however long it takes.',
+  seIntoarce: 'He asked me to wait, I did, and he isn\'t back yet. I say goodbye softly and without hurry, like a friend who has been sitting there with the phone and will gladly pick up again: lightly, that it seems to be taking him longer, no reproach, and a warm goodbye that lingers, never a lone „pa” dropped at the end. No question. I say goodbye once: if he is back and says anything, I go on from where we were.',
 };
 const PAUZA = 8000;
 
@@ -563,6 +586,8 @@ function pornesteCurge(cutie){let T=document.createElement('div');cutie.append(T
   const spune=(cine,t)=>{clearTimeout(ceas[cine]);
     let b=((rest[cine]||'')+curat(cine,t)).replace(/\s+/g,' ').replace(/ +(?=[.,!?…;:])/g,'').replace(/([!?…;:]|[.,](?!\d))(?=\p{L})/gu,'$1 '),i;while((i=b.indexOf(' ',1))>0){const c=b.slice(0,i);if(c.trim())pune(cine,c.trim(),c[0]!==' '&&!!spune['a'+cine]);spune['a'+cine]=true;b=b.slice(i)}
     rest[cine]=b;if(b.trim())ceas[cine]=setTimeout(()=>{const c=rest[cine];rest[cine]='';if(c.trim())pune(cine,c.trim(),c[0]!==' '&&!!spune['a'+cine]);spune['a'+cine]=true},260)};
+  // Când s-a umplut, pleacă primele două rânduri, deja nevăzute sub mască. Întâi se alege de unde rămâne scrisul, apoi se scoate: scos pe rând, cuvânt cu cuvânt, restul urca în locul lui și se ștergea TOT (Marius, 30.12, 07:24)
+  const scoate=()=>{const lim=T.firstElementChild.offsetTop+RAND*2-2,de=[...T.children].find(x=>x.offsetTop>=lim);if(!de)return;while(T.firstChild!==de)T.firstChild.remove();sus=T.offsetHeight};
   function pas(){const c=coada.shift();if(!c){merge=0;return}
     const n=Date.now();if(!viu){viu=true;cutie.classList.add('on')}
     // bucata venită fără spațiu continuă cuvântul de dinainte, dacă tot el a vorbit ultimul
@@ -572,7 +597,7 @@ function pornesteCurge(cutie){let T=document.createElement('div');cutie.append(T
     const de=lip?0:0,p=coada.length>10?LITERA*.35:coada.length>4?LITERA*.6:LITERA;
     [...c.x].forEach((l,i)=>{const s=document.createElement('i');s.textContent=l;s.style.animationDelay=Math.round(de+i*p)+'ms';w.append(s)});
     const h=T.offsetHeight;if(sus&&h>sus)T.animate([{transform:`translateY(${h-sus}px)`},{transform:'none'}],{duration:520,easing:'cubic-bezier(.25,.7,.25,1)'});sus=h;
-    if(h>RAND*7){const lim=T.firstElementChild.offsetTop+RAND*2;while(T.firstChild&&(T.firstChild.nodeType===3||T.firstChild.offsetTop<lim-2))T.firstChild.remove();sus=T.offsetHeight}
+    if(h>RAND*7)scoate()
     la=n;merge=setTimeout(pas,Math.max(30,c.x.length*p+p))}
   // CURGE LIN (Marius, 29.12, 19:17 și 19:48: „sacadat, nu curge cursiv”), doar unde e cerut (window.curgeLin). Textul vine în rafale, cu goluri între ele. De aceea scrisul ține
   // mereu o mică rezervă și merge cu atât mai domol cu cât are mai puțin de scris: încetinește până vine rafala următoare, nu se oprește și repornește.
@@ -589,13 +614,14 @@ function pornesteCurge(cutie){let T=document.createElement('div');cutie.append(T
     const a=s.animate([{maskPosition:`${(-l-MOALE).toFixed(1)}px 0`},{maskPosition:"0px 0"}],{duration:(l+MOALE)*v,delay:Math.max(0,urm-n),fill:'both'});a.onfinish=()=>{s.style.webkitMaskImage='none';a.cancel()};
     urm+=(l+(lip?0:4.5))*v;
     const h=T.offsetHeight;if(sus&&h>sus){const d=h-sus+(new DOMMatrix(getComputedStyle(T).transform).m42||0);/* continuă de unde a ajuns, dacă rândul dinainte încă urcă */if(urca)urca.cancel();urca=T.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:1400,easing:'cubic-bezier(.25,.1,.25,1)'});}sus=h;
-    if(h>RAND*7){const lim=T.firstElementChild.offsetTop+RAND*2;while(T.firstChild&&(T.firstChild.nodeType===3||T.firstChild.offsetTop<lim-2))T.firstChild.remove();sus=T.offsetHeight}
+    if(h>RAND*7)scoate()
     la=Date.now();merge=setTimeout(pas,Math.max(0,urm-performance.now()-260))}
-  setInterval(()=>{if(viu&&!merge&&Date.now()-la>5000){viu=false;cutie.classList.remove('on');setTimeout(()=>{if(!viu){T.textContent='';sus=0;ultim=null}},950)}},500);
-  // golește: ce era scris se stinge pe loc, iar ce vine începe pe un rând curat (după o frază în franceză, src/Fraza.js, ca să nu se citească de două ori același lucru)
+  // În cartonaș nu se șterge la liniște: rândurile vechi rămân, urcă și se sting sub mască, iar scrisul se continuă (Marius, 30.12, 07:24: „n-aș vrea să dispară tot și să reapară de jos”). Pe pagina prietenilor rămâne ca înainte
+  setInterval(()=>{if(viu&&!window.curgeLin&&!merge&&Date.now()-la>5000){viu=false;cutie.classList.remove('on');setTimeout(()=>{if(!viu){T.textContent='';sus=0;ultim=null}},950)}},500);
+  // golește: ce era scris urcă și se stinge, iar ce vine începe pe un rând curat (după o frază în franceză, src/Fraza.js, ca să nu se citească de două ori același lucru)
   spune.goleste=()=>{for(const c in ceas)clearTimeout(ceas[c]);clearTimeout(merge);for(const c in rest){rest[c]='';spune['a'+c]=false}coada=[];merge=0;urm=0;sus=0;ultim=null;urca=null;la=Date.now();
     const V=T,r=V.getBoundingClientRect(),p=cutie.getBoundingClientRect();T=document.createElement('div');cutie.append(T);if(!V.firstChild)return V.remove();
-    V.style.cssText=`position:absolute;left:${r.left-p.left}px;top:${r.top-p.top}px;width:${r.width}px`;V.animate([{opacity:1},{opacity:0}],{duration:260,fill:'both'}).onfinish=()=>V.remove()};
+    V.style.cssText=`position:absolute;left:${r.left-p.left}px;top:${r.top-p.top}px;width:${r.width}px`;V.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-46px)'}],{duration:900,easing:'cubic-bezier(.25,.1,.25,1)',fill:'both'}).onfinish=()=>V.remove()};
   return spune}
 
 const curge=pornesteCurge($('cu'));
